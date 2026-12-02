@@ -37,8 +37,8 @@ getent hosts ha-lb.lab ha-cp1.lab ha-cp2.lab ha-cp3.lab
 
 ```text
 10.10.50.21     ha-lb.lab ha-lb
-127.0.1.1       ha-cp1.lab.lab ha-cp1.lab ha-cp1 ha-cp1.lab
-10.10.50.18     ha-cp1.lab.lab ha-cp1.lab ha-cp1 ha-cp1.lab
+127.0.1.1       ha-cp1.lab ha-cp1.lab ha-cp1
+10.10.50.18     ha-cp1.lab ha-cp1.lab ha-cp1
 10.10.50.19     ha-cp2.lab ha-cp2
 10.10.50.20     ha-cp3.lab ha-cp3
 ```
