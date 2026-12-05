@@ -6226,19 +6226,19 @@
    "total": 10
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-14",
-  "duree_s": 719,
+  "date": "2026-12-05",
+  "duree_s": 558,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.3, 12 objets hors kube-system",
    "avant le travail : 0/10",
    "après la solution : 10/10",
    "après clean et run : 0/10",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-k8s-challenge-livrer-une-image-verifiee.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.3",
   "raisons": [],
   "rejeu": {
    "echecs": [
