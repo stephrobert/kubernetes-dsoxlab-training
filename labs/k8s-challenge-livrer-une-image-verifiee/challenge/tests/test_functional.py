@@ -247,9 +247,9 @@ def test_la_cle_publique_est_publiee_dans_le_cluster(host):
 # 6. La signature est poussée dans le registre, à côté de l'image.
 # ----------------------------------------------------------------------
 def test_la_signature_est_poussee_dans_le_registre(host):
-    """cosign 3.1.3 range la signature sous un tag `sha256-<digest>`, sans le
-    suffixe `.sig` des versions antérieures (mesuré le 2026-09-16) : on la
-    reconnaît à son préfixe."""
+    """La signature vit sous un tag `sha256-<digest>`, suivi de `.sig` à
+    l'ancien format (celui de la leçon) et sans suffixe au format par défaut
+    de cosign 3.1.3 (mesuré le 2026-09-16) : on la reconnaît à son préfixe."""
     res = host.run("sudo crane ls localhost:5000/appli/web 2>/dev/null")
     assert res.rc == 0, message(
         en="The local registry does not answer on localhost:5000.",
