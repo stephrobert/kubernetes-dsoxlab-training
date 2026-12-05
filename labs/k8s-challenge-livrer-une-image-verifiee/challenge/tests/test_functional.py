@@ -268,15 +268,21 @@ def test_la_signature_est_poussee_dans_le_registre(host):
 # 7. La clé publiée accepte l'image signée et refuse l'autre.
 # ----------------------------------------------------------------------
 def _verifie(host, image: str) -> bool:
-    """cosign accepte-t-il cette image avec la clé lue DANS le ConfigMap ?"""
+    """cosign accepte-t-il cette image avec la clé lue DANS le ConfigMap ?
+
+    `--insecure-ignore-tlog=true` : l'énoncé n'exige aucune inscription au
+    journal public Rekor, et la leçon signe avec `--tlog-upload=false`. Sans
+    l'option, une signature faite ainsi sort en 12 (« signature not found in
+    transparency log »), mesuré le 2026-12-04. Une image non signée reste
+    refusée (rc 10, « no signatures found »)."""
     res = host.run(
         "set -e; "
         f"sudo {KUBECTL} -n {NAMESPACE} get configmap {CONFIGMAP} "
         "-o jsonpath='{.data.cosign\\.pub}' > /tmp/verif-livraison.pub; "
-        f"sudo cosign verify --key /tmp/verif-livraison.pub {image} >/dev/null 2>&1; "
-        "echo $?"
+        "sudo cosign verify --insecure-ignore-tlog=true "
+        f"--key /tmp/verif-livraison.pub {image} >/dev/null 2>&1"
     )
-    return res.stdout.strip().endswith("0")
+    return res.rc == 0
 
 
 def test_la_cle_accepte_l_image_signee_et_refuse_l_autre(host):
