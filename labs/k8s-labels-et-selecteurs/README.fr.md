@@ -144,11 +144,14 @@ Aucun objet : c'est juste, plus aucun Deployment n'a d'autre équipe que
 `ventes`.
 
 Dernière vérification, avant de lancer : `"equipe notin (ventes)"` rend-il
-`journal` ? Et `"!equipe"` ? Lancez les deux avec `kubectl get deployments`.
+`journal` ? Et `'!equipe'` ? Lancez les deux avec `kubectl get deployments`.
+Le second s'écrit entre apostrophes : entre guillemets, un bash interactif
+prend `!equipe` pour un rappel de l'historique, répond
+`bash: !equipe: event not found` et ne lance rien.
 
 ```bash
 kubectl get deployments -n essai-labels -l "equipe notin (ventes)"
-kubectl get deployments -n essai-labels -l "!equipe"
+kubectl get deployments -n essai-labels -l '!equipe'
 ```
 
 ```text

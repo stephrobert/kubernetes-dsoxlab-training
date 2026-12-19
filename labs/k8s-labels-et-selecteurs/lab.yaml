@@ -49,6 +49,12 @@ criteria:
       - test_palier_front_est_dans_le_modele_de_pod_de_vitrine
     lessons:
       - https://www.stephane-robert.info/en/docs/conteneurs/orchestrateurs/kubernetes/kubectl-label-and-annotate/
+  - id: les-pods-viennent-du-modele
+    label: "Every running Pod of vitrine comes from a template with palier=front"
+    tests:
+      - test_tous_les_pods_de_vitrine_viennent_du_modele_avec_palier_front
+    lessons:
+      - https://www.stephane-robert.info/en/docs/conteneurs/orchestrateurs/kubernetes/kubectl-label-and-annotate/
   - id: l-annotation-contact-est-posee
     label: "The vitrine Deployment carries a contact annotation"
     tests:
