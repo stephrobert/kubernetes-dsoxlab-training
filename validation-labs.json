@@ -8609,17 +8609,18 @@
  "k8s-labels-et-selecteurs": {
   "apres": {
    "echecs": [],
-   "passed": 3,
+   "passed": 4,
    "recorded": true,
    "score": 100,
    "skipped": 0,
    "status": "passed",
-   "total": 3
+   "total": 4
   },
   "avant": {
    "echecs": [
     "test_le_selecteur_consigne_rend_exactement_les_pods_de_facturation",
     "test_palier_front_est_dans_le_modele_de_pod_de_vitrine",
+    "test_tous_les_pods_de_vitrine_viennent_du_modele_avec_palier_front",
     "test_une_annotation_contact_est_posee_sur_vitrine"
    ],
    "passed": 0,
@@ -8627,18 +8628,18 @@
    "score": 0,
    "skipped": 0,
    "status": "failed",
-   "total": 3
+   "total": 4
   },
   "cible": "k8s-kind.lab",
-  "date": "2026-11-20",
-  "duree_s": 109,
+  "date": "2026-12-19",
+  "duree_s": 223,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.0, 85 objets hors kube-system",
-   "avant le travail : 0/3",
-   "après la solution : 3/3",
-   "après clean et run : 0/3",
+   "cluster photographié, v1.37.0, 20 objets hors kube-system",
+   "avant le travail : 0/4",
+   "après la solution : 4/4",
+   "après clean et run : 0/4",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-k8s-labels-et-selecteurs.log",
@@ -8648,6 +8649,7 @@
    "echecs": [
     "test_le_selecteur_consigne_rend_exactement_les_pods_de_facturation",
     "test_palier_front_est_dans_le_modele_de_pod_de_vitrine",
+    "test_tous_les_pods_de_vitrine_viennent_du_modele_avec_palier_front",
     "test_une_annotation_contact_est_posee_sur_vitrine"
    ],
    "passed": 0,
@@ -8655,7 +8657,7 @@
    "score": 0,
    "skipped": 0,
    "status": "failed",
-   "total": 3
+   "total": 4
   },
   "verdict": "VALIDE"
  },
