@@ -1,13 +1,17 @@
 # Étiqueter et sélectionner des Pods
 
-Un **label** est une étiquette `clé=valeur` posée sur un objet Kubernetes.
-Il sert à **trier et à choisir** des objets : un Service ou un ReplicaSet
-retrouve ses Pods par leurs labels. Une **annotation** ressemble à un label,
-mais elle sert seulement à **documenter** : on ne peut pas choisir des objets
-avec. La leçon pose des labels un par un et filtre avec `=` et `!=`. Ce cours
-vous fait agir sur plusieurs objets à la fois avec `-l`, utiliser les
-sélecteurs `in`, `notin` et l'absence d'une clé, et lire où un label durable
-est rangé.
+Dans la leçon, vous avez posé et retiré des labels sur des Pods, comparé les
+sélecteurs `=`, `!=`, `in`, `notin` et `!clé`, écrit un label durable dans le
+modèle de Pod avec `kubectl patch`, et vu qu'une annotation ne se filtre pas.
+Ce cours vous fait refaire ces gestes sur des **Deployments**, en trouvant
+vous-même une partie des commandes. Il ajoute trois choses que la leçon ne
+montre pas :
+
+- vérifier à blanc une suppression par sélecteur, avant qu'une négation
+  n'emporte un objet de trop ;
+- le label du modèle de Pod qu'on ne peut pas changer : celui que lit le
+  sélecteur du Deployment ;
+- lire les labels et les annotations d'un objet avec `--list`.
 
 Vous travaillez dans un namespace d'essai, `essai-labels`, avec trois
 Deployments, `panier`, `stock` et `journal`. Le challenge vous demandera le
@@ -26,24 +30,17 @@ dsoxlab run k8s-labels-et-selecteurs
 Vous êtes maintenant connecté à la machine `k8s-kind.lab`. Le cluster kind
 `boutique` y tourne, et votre kubectl le vise déjà.
 
-Les sorties montrées dans ce cours ont été relevées sur cette machine le
-20 novembre 2026.
-
-## 📚 Exercice 1 : étiqueter plusieurs objets d'un coup
-
-Créez le namespace d'essai et trois Deployments :
+Créez le namespace d'essai et ses trois Deployments. Ces commandes préparent
+le terrain, elles ne sont pas l'exercice :
 
 ```bash
 kubectl create namespace essai-labels
-kubectl create deployment panier \
-  --image=nginx:1.30.5@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239edb \
-  --replicas=2 -n essai-labels
-kubectl create deployment stock \
-  --image=nginx:1.30.5@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239edb \
-  --replicas=2 -n essai-labels
-kubectl create deployment journal \
-  --image=nginx:1.30.5@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239edb \
-  --replicas=1 -n essai-labels
+kubectl create deployment panier -n essai-labels --replicas=2 \
+  --image=nginx:1.30.5@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239edb
+kubectl create deployment stock -n essai-labels --replicas=2 \
+  --image=nginx:1.30.5@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239edb
+kubectl create deployment journal -n essai-labels --replicas=1 \
+  --image=nginx:1.30.5@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239edb
 ```
 
 ```text
@@ -53,69 +50,120 @@ deployment.apps/stock created
 deployment.apps/journal created
 ```
 
-`kubectl label` accepte un sélecteur à la place d'un nom : il étiquette alors
-tous les objets choisis. Le sélecteur `in` choisit les objets dont la valeur
-fait partie d'une liste. Posez `equipe=ventes` sur `panier` et `stock` en une
-commande, puis `equipe=exploitation` sur `journal` :
+## 📚 Exercice 1 : étiqueter plusieurs Deployments d'un coup
+
+Dans la leçon, `-l app=web` choisissait les Pods d'une seule application. Ici,
+vous voulez poser `equipe=ventes` sur `panier` **et** `stock` en une seule
+commande. Le sélecteur `in` choisit les objets dont la valeur fait partie
+d'une liste :
 
 ```bash
 kubectl label deployments -n essai-labels -l "app in (panier,stock)" equipe=ventes
-kubectl label deployment journal -n essai-labels equipe=exploitation
-kubectl get deployments -n essai-labels -L equipe
 ```
 
 ```text
 deployment.apps/panier labeled
 deployment.apps/stock labeled
-deployment.apps/journal labeled
-NAME      READY   UP-TO-DATE   AVAILABLE   AGE   EQUIPE
-journal   1/1     1            1           1s    exploitation
-panier    2/2     2            2           2s    ventes
-stock     2/2     2            2           1s    ventes
 ```
 
-L'option `-L equipe` ajoute une colonne avec la valeur de cette clé.
+Deux lignes : un objet touché par ligne. `journal` n'est pas dans la liste, il
+n'a rien reçu.
 
-## 📚 Exercice 2 : choisir avec `notin` et l'absence d'une clé
+À vous maintenant : posez `equipe=exploitation` sur `journal`. Vous connaissez
+le nom de l'objet, vous n'avez donc pas besoin de sélecteur. Ensuite, affichez
+les trois Deployments avec une colonne `EQUIPE` : la leçon donne l'option qui
+fait d'un label une colonne.
 
-`notin` est le contraire de `in`. Retirez ensuite le label de `journal`, et
-comparez quatre sélecteurs :
+Réponse :
 
 ```bash
-kubectl get deployments -n essai-labels -l "equipe notin (exploitation)"
-kubectl label deployment journal -n essai-labels equipe-
-kubectl get deployments -n essai-labels -l "equipe notin (ventes)"
-kubectl get deployments -n essai-labels -l "equipe!=ventes"
-kubectl get deployments -n essai-labels -l "!equipe"
-kubectl get deployments -n essai-labels -l "equipe"
+kubectl label deployment journal -n essai-labels equipe=exploitation
+kubectl get deployments -n essai-labels -L equipe
 ```
 
 ```text
-NAME     READY   UP-TO-DATE   AVAILABLE   AGE
-panier   2/2     2            2           2s
-stock    2/2     2            2           1s
-deployment.apps/journal unlabeled
-NAME      READY   UP-TO-DATE   AVAILABLE   AGE
-journal   1/1     1            1           1s
-NAME      READY   UP-TO-DATE   AVAILABLE   AGE
-journal   1/1     1            1           1s
-NAME      READY   UP-TO-DATE   AVAILABLE   AGE
-journal   1/1     1            1           1s
-NAME     READY   UP-TO-DATE   AVAILABLE   AGE
-panier   2/2     2            2           2s
-stock    2/2     2            2           1s
+deployment.apps/journal labeled
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE   EQUIPE
+journal   0/1     1            0           1s    exploitation
+panier    0/2     2            0           1s    ventes
+stock     0/2     2            0           1s    ventes
 ```
 
-`journal` n'a plus de clé `equipe`, et pourtant `notin (ventes)` et
-`!= ventes` le rendent : une négation garde aussi les objets qui n'ont pas du
-tout la clé. `!equipe` choisit seulement les objets sans la clé, et
-`equipe` seul ceux qui l'ont, quelle que soit sa valeur. Avant de vous fier à
-une négation, regardez ce qu'elle rend.
+La colonne `READY` peut encore afficher `0/2` : les Pods démarrent. Les labels,
+eux, sont déjà posés.
 
-## 📚 Exercice 3 : voir où vit un label durable
+## 📚 Exercice 2 : vérifier à blanc une suppression par sélecteur
 
-Les labels de l'exercice 1 sont sur les Deployments. Regardez ceux des Pods de
-`stock` :
+Retirez d'abord le label `equipe` de `journal`. La leçon montre le geste : un
+tiret collé derrière la clé.
+
+Réponse :
+
+```bash
+kubectl label deployment journal -n essai-labels equipe-
+```
+
+```text
+deployment.apps/journal unlabeled
+```
+
+Imaginez maintenant qu'on vous demande de supprimer les Deployments des
+équipes autres que `ventes`. Un collègue propose `-l "equipe!=ventes"`. Avant
+de lancer quoi que ce soit, **prédisez** : quel Deployment cette commande
+supprimerait-elle ?
+
+Ne la lancez pas telle quelle. L'option `--dry-run=server` fait vérifier la
+demande par le cluster et affiche ce qui serait supprimé, sans rien supprimer :
+
+```bash
+kubectl delete deployments -n essai-labels -l "equipe!=ventes" --dry-run=server
+```
+
+```text
+deployment.apps "journal" deleted from essai-labels namespace (server dry run)
+```
+
+`journal` serait supprimé, alors qu'il n'appartient à aucune équipe. Une
+négation garde aussi les objets qui n'ont pas du tout la clé.
+
+Corrigez le sélecteur pour ne viser que les Deployments qui **ont** une clé
+`equipe`, avec une autre valeur que `ventes`. La leçon donne la forme : deux
+conditions séparées par une virgule. Relancez à blanc.
+
+Réponse :
+
+```bash
+kubectl delete deployments -n essai-labels -l "equipe,equipe!=ventes" --dry-run=server
+```
+
+```text
+No resources found
+```
+
+Aucun objet : c'est juste, plus aucun Deployment n'a d'autre équipe que
+`ventes`.
+
+Dernière vérification, avant de lancer : `"equipe notin (ventes)"` rend-il
+`journal` ? Et `"!equipe"` ? Lancez les deux avec `kubectl get deployments`.
+
+```bash
+kubectl get deployments -n essai-labels -l "equipe notin (ventes)"
+kubectl get deployments -n essai-labels -l "!equipe"
+```
+
+```text
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+journal   0/1     1            0           1s
+NAME      READY   UP-TO-DATE   AVAILABLE   AGE
+journal   0/1     1            0           1s
+```
+
+Les deux rendent `journal`. `notin` se comporte comme `!=` : il garde les
+objets sans la clé. `!equipe`, lui, ne choisit **que** les objets sans la clé.
+
+## 📚 Exercice 3 : le label du modèle qu'on ne peut pas changer
+
+Les Pods de `stock` portent-ils `equipe=ventes` ? Prédisez, puis regardez :
 
 ```bash
 kubectl get pods -n essai-labels -l app=stock --show-labels
@@ -123,80 +171,131 @@ kubectl get pods -n essai-labels -l app=stock --show-labels
 
 ```text
 NAME                     READY   STATUS    RESTARTS   AGE   LABELS
-stock-565d974c88-jpx84   1/1     Running   0          1s    app=stock,pod-template-hash=565d974c88
-stock-565d974c88-xr8rp   1/1     Running   0          1s    app=stock,pod-template-hash=565d974c88
+stock-565d974c88-968vm   1/1     Running   0          2s    app=stock,pod-template-hash=565d974c88
+stock-565d974c88-kxs22   1/1     Running   0          2s    app=stock,pod-template-hash=565d974c88
 ```
 
-Aucun `equipe` : un label posé sur un Deployment ne descend pas jusqu'à ses
-Pods. Les Pods sont fabriqués depuis le **modèle** du Deployment. Écrivez-y
-`niveau=critique`, attendez le remplacement des Pods, puis comparez les deux
-endroits :
+Non. `kubectl describe` montre les deux endroits où un Deployment range ses
+labels, sans écrire de jsonpath :
 
 ```bash
-kubectl patch deployment stock -n essai-labels \
-  -p '{"spec":{"template":{"metadata":{"labels":{"niveau":"critique"}}}}}'
+kubectl describe deployment stock -n essai-labels
+```
+
+```text title="Extrait de la sortie"
+Labels:                 app=stock
+                        equipe=ventes
+Selector:               app=stock
+Pod Template:
+  Labels:  app=stock
+```
+
+`Labels` sont ceux du Deployment lui-même. `Pod Template` / `Labels` sont ceux
+que reçoit chaque nouveau Pod. `Selector` dit comment le Deployment retrouve
+ses Pods.
+
+Ajoutez `niveau=critique` dans le modèle de Pod de `stock`. Complétez la
+commande : remplacez `____` par le champ du modèle de Pod, le même que dans la
+leçon.
+
+```bash
+kubectl patch deployment stock -n essai-labels -p '{"spec":{"____":{"metadata":{"labels":{"niveau":"critique"}}}}}'
+```
+
+Réponse : `template`. Attendez ensuite que les Pods soient remplacés, et
+cherchez-les par ce label :
+
+```bash
+kubectl patch deployment stock -n essai-labels -p '{"spec":{"template":{"metadata":{"labels":{"niveau":"critique"}}}}}'
 kubectl rollout status deployment/stock -n essai-labels --timeout=120s
-kubectl get deployment stock -n essai-labels -o jsonpath='{.spec.template.metadata.labels}{"\n"}'
-kubectl get deployment stock -n essai-labels -o jsonpath='{.metadata.labels}{"\n"}'
 kubectl get pods -n essai-labels -l niveau=critique
 ```
 
 ```text title="Extrait de la sortie"
 deployment.apps/stock patched
 deployment "stock" successfully rolled out
-{"app":"stock","niveau":"critique"}
-{"app":"stock","equipe":"ventes"}
 NAME                    READY   STATUS    RESTARTS   AGE
-stock-6bb545dd4-8vs9f   1/1     Running   0          2s
-stock-6bb545dd4-8wc75   1/1     Running   0          1s
+stock-6bb545dd4-jwzzf   1/1     Running   0          1s
+stock-6bb545dd4-xs57j   1/1     Running   0          2s
 ```
 
-`spec.template.metadata.labels` porte `niveau=critique` : c'est là que les
-nouveaux Pods prennent leurs labels, et chaque Pod remplacé le recevra.
-`metadata.labels`, les labels du Deployment lui-même, porte `equipe=ventes`.
-Ajouter un label au modèle change le modèle : les deux Pods ont été remplacés,
-leur nom a changé.
+Les noms des Pods ont changé : modifier le modèle remplace les Pods.
 
-## 📚 Exercice 4 : agir sur tous les objets choisis
+Voici le cas que la leçon ne montre pas. Reprenez la même commande, mais
+changez cette fois la valeur de `app` dans le modèle : `app` à `entrepot` au
+lieu de `niveau` à `critique`. Lancez-la et lisez l'erreur.
 
-Un sélecteur sert aussi à supprimer ou à annoter. Supprimez tous les Pods de
-`panier` d'un coup :
+Réponse :
 
 ```bash
-kubectl delete pods -n essai-labels -l app=panier
-kubectl get pods -n essai-labels -l app=panier
+kubectl patch deployment stock -n essai-labels -p '{"spec":{"template":{"metadata":{"labels":{"app":"entrepot"}}}}}'
 ```
 
 ```text
-pod "panier-686df6f77c-lrcrq" deleted from essai-labels namespace
-pod "panier-686df6f77c-t8rtz" deleted from essai-labels namespace
-NAME                      READY   STATUS    RESTARTS   AGE
-panier-686df6f77c-bbqng   1/1     Running   0          1s
-panier-686df6f77c-pfvxj   1/1     Running   0          1s
+The Deployment "stock" is invalid: spec.template.metadata.labels: Invalid value: {"app":"entrepot","niveau":"critique"}: `selector` does not match template `labels`
 ```
 
-Le Deployment les a aussitôt remplacés. Annotez maintenant les Deployments de
-l'équipe ventes, puis essayez de choisir par cette annotation :
+Le cluster refuse. Le sélecteur de `stock` vaut `app=stock` : un Pod créé avec
+`app=entrepot` ne serait plus retrouvé par son propre Deployment. Vous pouvez
+**ajouter** des labels au modèle, pas changer ceux que lit le sélecteur.
+
+## 📚 Exercice 4 : annoter par sélecteur et relire avec `--list`
+
+Annotez en une seule commande les Deployments de l'équipe `ventes`, avec une
+annotation `revue` qui vaut `à relire avant la mise en production`. Prenez la
+commande de l'exercice 1 : changez le verbe, le sélecteur et la paire
+`clé=valeur`. La valeur contient des espaces, mettez-la entre guillemets.
+
+Réponse :
 
 ```bash
-kubectl annotate deployments -n essai-labels -l equipe=ventes revue="relu le 20 novembre 2026"
-kubectl get deployments -n essai-labels -o custom-columns=NOM:.metadata.name,REVUE:.metadata.annotations.revue
-kubectl get deployments -n essai-labels -l revue
+kubectl annotate deployments -n essai-labels -l equipe=ventes revue="à relire avant la mise en production"
 ```
 
 ```text
 deployment.apps/panier annotated
 deployment.apps/stock annotated
-NOM       REVUE
-journal   <none>
-panier    relu le 20 novembre 2026
-stock     relu le 20 novembre 2026
+```
+
+`kubectl get` n'affiche pas les annotations. L'option `--list` de
+`kubectl annotate` les affiche pour un objet, une par ligne :
+
+```bash
+kubectl annotate deployment panier -n essai-labels --list
+```
+
+```text
+revue=à relire avant la mise en production
+deployment.kubernetes.io/revision=1
+```
+
+La seconde ligne a été posée par le contrôleur de Deployment, pas par vous.
+`kubectl label` a la même option : affichez les labels de `panier` de la même
+façon.
+
+Réponse :
+
+```bash
+kubectl label deployment panier -n essai-labels --list
+```
+
+```text
+app=panier
+equipe=ventes
+```
+
+Dernière question : pouvez-vous choisir des Deployments par l'annotation
+`revue` ? Essayez avec `-l revue`.
+
+```bash
+kubectl get deployments -n essai-labels -l revue
+```
+
+```text
 No resources found in essai-labels namespace.
 ```
 
-L'annotation accepte une phrase avec des espaces, ce qu'un label refuse. Mais
-`-l revue` ne trouve rien : un sélecteur ne lit que les labels, jamais les
-annotations.
+Rien : un sélecteur ne lit que les labels, jamais les annotations.
 
 ## 🧹 Nettoyage
 
@@ -221,7 +320,7 @@ dsoxlab reset k8s-labels-et-selecteurs
 dsoxlab check k8s-labels-et-selecteurs
 ```
 
-```text
+```text title="Extrait de la sortie"
 ╭─ Résultat : k8s-labels-et-selecteurs ─╮
 │  0 / 100 pts                          │
 │  ░░░░░░░░░░░░░░░░░░░░  0/3 tests      │
