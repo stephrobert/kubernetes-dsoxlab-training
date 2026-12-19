@@ -140,11 +140,14 @@ No object: that is right, no Deployment has a team other than `ventes` any
 more.
 
 One last check, before running: does `"equipe notin (ventes)"` return
-`journal`? And `"!equipe"`? Run both with `kubectl get deployments`.
+`journal`? And `'!equipe'`? Run both with `kubectl get deployments`. The
+second one goes in single quotes: inside double quotes, an interactive bash
+takes `!equipe` as a history recall, answers
+`bash: !equipe: event not found` and runs nothing.
 
 ```bash
 kubectl get deployments -n essai-labels -l "equipe notin (ventes)"
-kubectl get deployments -n essai-labels -l "!equipe"
+kubectl get deployments -n essai-labels -l '!equipe'
 ```
 
 ```text

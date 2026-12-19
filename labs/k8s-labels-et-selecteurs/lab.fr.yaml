@@ -11,6 +11,10 @@ criteria:
     label: "palier=front est dans le modèle de Pod de vitrine, donc sur tous ses Pods"
     lessons:
       - https://www.stephane-robert.info/docs/conteneurs/orchestrateurs/outils/kubectl-label-annotate/
+  - id: les-pods-viennent-du-modele
+    label: "Tous les Pods de vitrine viennent d'un modèle qui porte palier=front"
+    lessons:
+      - https://www.stephane-robert.info/docs/conteneurs/orchestrateurs/outils/kubectl-label-annotate/
   - id: l-annotation-contact-est-posee
     label: "Le Deployment vitrine porte une annotation contact"
     lessons:

@@ -94,26 +94,60 @@ def test_palier_front_est_dans_le_modele_de_pod_de_vitrine(host):
         "s'écrit dans spec.template.metadata.labels. Relisez la section de la leçon sur le "
         "label manuel qui ne dure pas.",
     )
-    # Le modèle est juste : on laisse le rollout remplacer les Pods.
+
+
+# ----------------------------------------------------------------------
+# 2. Tous les Pods de vitrine viennent d'un modèle qui porte palier=front.
+# ----------------------------------------------------------------------
+def _hashes_des_modeles_front(host, dep: dict) -> set[str]:
+    """Les pod-template-hash des ReplicaSets de vitrine dont le modèle porte
+    palier=front. Un Pod étiqueté à la main garde le hash de l'ancien modèle."""
+    uid = dep["metadata"]["uid"]
+    rss = (_json(host, "get replicasets") or {}).get("items") or []
+    return {
+        rs["metadata"]["labels"].get("pod-template-hash", "")
+        for rs in rss
+        if any(o.get("uid") == uid for o in rs["metadata"].get("ownerReferences") or [])
+        and (rs["spec"]["template"]["metadata"].get("labels") or {}).get("palier") == "front"
+    } - {""}
+
+
+def test_tous_les_pods_de_vitrine_viennent_du_modele_avec_palier_front(host):
+    dep = _vitrine(host)
     selecteur = ",".join(f"{k}={v}" for k, v in sorted(
         (dep["spec"]["selector"].get("matchLabels") or {}).items()))
     fin = time.monotonic() + ATTENTE
     while True:
-        tous = _pods_vivants(host, selecteur)
-        sans = tous - _pods_vivants(host, f"{selecteur},palier=front")
         dep = _vitrine(host)
+        bons = _hashes_des_modeles_front(host, dep)
+        pods = (_json(host, f"get pods -l '{selecteur}'") or {}).get("items") or []
+        vivants = [p for p in pods if not p["metadata"].get("deletionTimestamp")]
+        anciens = sorted(
+            p["metadata"]["name"] for p in vivants
+            if p["metadata"].get("labels", {}).get("pod-template-hash") not in bons
+        )
         fini = (dep.get("status") or {}).get("updatedReplicas") == dep["spec"].get("replicas")
-        if (fini and not sans) or time.monotonic() >= fin:
+        if (bons and vivants and fini and not anciens) or time.monotonic() >= fin:
             break
         time.sleep(PAS)
-    assert tous and not sans, message(
-        en=f"After {ATTENTE}s, Pods of vitrine still lack palier=front: {sorted(sans)}.",
-        fr=f"Après {ATTENTE}s, des Pods de vitrine n'ont toujours pas palier=front : {sorted(sans)}.",
+    assert bons, message(
+        en="No ReplicaSet of vitrine has palier=front in its Pod template: its Pods were never "
+        "replaced by Pods that carry the label for good. A label put on the Pods by hand does "
+        "not count.",
+        fr="Aucun ReplicaSet de vitrine n'a palier=front dans son modèle de Pod : ses Pods n'ont "
+        "jamais été remplacés par des Pods qui portent le label pour de bon. Un label posé à la "
+        "main sur les Pods ne compte pas.",
+    )
+    assert vivants and not anciens, message(
+        en=f"After {ATTENTE}s, Pods of vitrine still come from a template without palier=front: "
+        f"{anciens}.",
+        fr=f"Après {ATTENTE}s, des Pods de vitrine viennent encore d'un modèle sans palier=front : "
+        f"{anciens}.",
     )
 
 
 # ----------------------------------------------------------------------
-# 2. Une annotation contact sur vitrine.
+# 3. Une annotation contact sur vitrine.
 # ----------------------------------------------------------------------
 def test_une_annotation_contact_est_posee_sur_vitrine(host):
     dep = _vitrine(host)
@@ -130,7 +164,7 @@ def test_une_annotation_contact_est_posee_sur_vitrine(host):
 
 
 # ----------------------------------------------------------------------
-# 3. Un sélecteur à négation qui rend exactement les Pods de facturation.
+# 4. Un sélecteur à négation qui rend exactement les Pods de facturation.
 # ----------------------------------------------------------------------
 def test_le_selecteur_consigne_rend_exactement_les_pods_de_facturation(host, releve):
     brut = releve.get("selecteur", "").strip().strip("'\"")
