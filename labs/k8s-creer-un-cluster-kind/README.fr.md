@@ -56,10 +56,21 @@ NAMES                IMAGE
 kind-control-plane   kindest/node:v1.37.0
 ```
 
-Avec ce kind `v0.33.0`, c'est `kindest/node:v1.37.0`, sans digest. La version
-tombe juste ici, mais par hasard : un autre binaire kind aurait donné une
-autre version de Kubernetes. Et sans digest, le nom `v1.37.0` peut désigner une
-autre image le jour où elle est republiée. Supprimez ce cluster :
+La colonne `IMAGE` n'affiche que le nom et l'étiquette. L'image exacte, avec
+son digest, se lit dans la configuration du conteneur :
+
+```bash
+docker inspect kind-control-plane --format '{{.Config.Image}}'
+```
+
+```text
+kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+```
+
+Avec ce kind `v0.33.0`, l'image par défaut est épinglée par son digest, le
+même que celui du challenge. La version tombe juste ici, mais par hasard : un
+autre binaire kind aurait fixé une autre image, donc une autre version de
+Kubernetes. Supprimez ce cluster :
 
 ```bash
 kind delete cluster
