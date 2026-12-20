@@ -103,8 +103,8 @@ sentinelle-qkcwc
 `curl` sur son adresse.
 
 **Réponse :** rien. `curl` n'affiche rien, et `echo $?` donne `7` :
-connexion refusée. Le control plane n'a pas de Pod `sentinelle`. Il porte une
-taint qui écarte les Pods qui ne la tolèrent pas, ceux d'un DaemonSet compris.
+connexion refusée. Le control plane n'a pas de Pod `sentinelle`. Il porte un
+taint qui écarte les Pods qui ne le tolèrent pas, ceux d'un DaemonSet compris.
 C'est précisément l'objet du challenge.
 
 ## ⚔️ Exercice 2 : deux DaemonSets veulent le même port
@@ -252,6 +252,8 @@ kubectl drain k8s-w1.lab --dry-run=server
 **Réponse :** non, deux blocages :
 
 ```text
+node/k8s-w1.lab cordoned (server dry run)
+error: unable to drain node "k8s-w1.lab" due to error: [cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): calico-system/calico-node-wxskl, calico-system/csi-node-driver-j5zd7, essai-ds/sentinelle-qkcwc, kube-system/kube-proxy-m8hb4, cannot delete Pods that declare no controller (use --force to override): essai-ds/sonde-hote], continuing command...
 There are pending nodes to be drained:
  k8s-w1.lab
 cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): calico-system/calico-node-wxskl, calico-system/csi-node-driver-j5zd7, essai-ds/sentinelle-qkcwc, kube-system/kube-proxy-m8hb4
@@ -326,7 +328,7 @@ dsoxlab check cka-daemonset-all-nodes
 ## 🎯 Le challenge
 
 À vous, seul cette fois : un agent sur chaque nœud, control plane compris,
-sans retirer sa taint.
+sans retirer son taint.
 
 ```bash
 dsoxlab run cka-daemonset-all-nodes
