@@ -34,8 +34,8 @@ voulus, planifiés et prêts.
 
 ## Comment vous saurez que c'est bon
 
-Les tests lisent le DaemonSet et son statut, le nœud de chaque Pod, le taint
-du control plane, et les logs de chaque agent.
+Les tests lisent le DaemonSet, le nœud de chaque Pod et s'il est prêt, le
+taint du control plane, et les logs de chaque agent.
 
 ```bash
 dsoxlab check cka-daemonset-all-nodes

@@ -26,195 +26,261 @@ You are now connected to `k8s-cp.lab`, the node that runs the kubeadm cluster
 (the control plane). Your kubectl already targets it. The cluster has two
 nodes: `k8s-cp.lab` and the worker `k8s-w1.lab`.
 
-The outputs shown in this course were recorded on this machine on 21 November
-2026, with Kubernetes v1.37.2.
+In this course, you write the manifests in files, with the editor of your
+choice (`nano` or `vim`), then apply them with `kubectl apply -f`.
 
 ## 🔌 Exercise 1: a port opened on every node
 
-With `hostPort`, a container's port also opens on the address of the node
-that carries the Pod. Create the namespace, then a `sentinelle` DaemonSet
-whose agent answers its Pod name on port 9376, published on the node's port
-19376:
+With `hostPort`, a container port also opens on the address of the node that
+carries the Pod. Create the scratch namespace:
 
 ```bash
 kubectl create namespace essai-ds
-cat <<YAML | kubectl apply -n essai-ds -f -
+```
+
+Write this DaemonSet in `sentinelle.yaml`. Its agent answers its Pod name on
+port 9376, published on port 19376 of the node:
+
+```yaml
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: sentinelle
 spec:
   selector:
-    matchLabels: {app: sentinelle}
+    matchLabels:
+      app: sentinelle
   template:
     metadata:
-      labels: {app: sentinelle}
+      labels:
+        app: sentinelle
     spec:
       containers:
         - name: agent
           image: registry.k8s.io/e2e-test-images/agnhost:2.53
           args: [serve-hostname, --port=9376]
           ports:
-            - {containerPort: 9376, hostPort: 19376}
-YAML
-kubectl rollout status daemonset/sentinelle -n essai-ds --timeout=120s; kubectl get pods -n essai-ds -o wide | cut -c1-90
+            - containerPort: 9376
+              hostPort: 19376
 ```
 
-```text
-namespace/essai-ds created
-daemonset.apps/sentinelle created
-Waiting for daemon set "sentinelle" rollout to finish: 0 of 1 updated pods are available...
-daemon set "sentinelle" successfully rolled out
-NAME               READY   STATUS    RESTARTS   AGE   IP              NODE         NOMINAT
-sentinelle-l9n54   1/1     Running   0          0s    10.244.38.126   k8s-w1.lab   <none> 
-```
-
-A single Pod, on `k8s-w1.lab`. Call port 19376 of each node:
+Apply it, wait for the rollout to finish, then look at where the Pods are:
 
 ```bash
-for n in $(kubectl get nodes -o jsonpath='{.items[*].status.addresses[0].address}'); do printf '%s:19376 -> ' $n; curl -s -m 3 "http://$n:19376"; echo; done
+kubectl apply -n essai-ds -f sentinelle.yaml
+kubectl rollout status daemonset/sentinelle -n essai-ds --timeout=120s
+kubectl get pods -n essai-ds -o wide
 ```
 
 ```text
-10.10.50.11:19376 -> 
-10.10.50.12:19376 -> sentinelle-l9n54
+NAME               READY   STATUS    RESTARTS   AGE   IP             NODE         NOMINATED NODE   READINESS GATES
+sentinelle-qkcwc   1/1     Running   0          1s    10.244.38.68   k8s-w1.lab   <none>           <none>
 ```
 
-The worker answers, the control plane does not: it has no Pod. The control
-plane carries a taint that keeps away Pods that do not tolerate it,
-DaemonSet Pods included. That is precisely the subject of the challenge.
+A single Pod, on `k8s-w1.lab`. Note the address of each node, in the
+`INTERNAL-IP` column:
+
+```bash
+kubectl get nodes -o wide
+```
+
+```text
+NAME         STATUS   ROLES           AGE   VERSION   INTERNAL-IP   ...
+k8s-cp.lab   Ready    control-plane   69m   v1.37.4   10.10.50.11   ...
+k8s-w1.lab   Ready    <none>          67m   v1.37.4   10.10.50.12   ...
+```
+
+Call port 19376 of the worker:
+
+```bash
+curl -s -m 3 http://10.10.50.12:19376
+```
+
+```text
+sentinelle-qkcwc
+```
+
+**Your turn:** predict what the control plane answers, then check with `curl`
+on its address.
+
+**Answer:** nothing. `curl` prints nothing, and `echo $?` gives `7`:
+connection refused. The control plane has no `sentinelle` Pod. It carries a
+taint that keeps away the Pods that do not tolerate it, DaemonSet Pods
+included. That is exactly what the challenge is about.
 
 ## ⚔️ Exercise 2: two DaemonSets want the same port
 
-Create a second, identical DaemonSet, `doublon`, which also asks for the
-node's port 19376:
+**Your turn:** create `doublon.yaml`, a second DaemonSet identical to
+`sentinelle`, which also asks for port 19376 of the node. Copy the file, then
+replace `sentinelle` with `doublon` in the three places where it appears: the
+name, the selector and the template label.
 
 ```bash
-cat <<YAML | kubectl apply -n essai-ds -f -
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: doublon
-spec:
-  selector:
-    matchLabels: {app: doublon}
-  template:
-    metadata:
-      labels: {app: doublon}
-    spec:
-      containers:
-        - name: agent
-          image: registry.k8s.io/e2e-test-images/agnhost:2.53
-          args: [serve-hostname, --port=9376]
-          ports:
-            - {containerPort: 9376, hostPort: 19376}
-YAML
-sleep 10; kubectl get pods -n essai-ds -l app=doublon
+cp sentinelle.yaml doublon.yaml
 ```
 
+Before applying it, predict: what state will its Pod be in?
+
+```bash
+kubectl apply -n essai-ds -f doublon.yaml
+kubectl get pods -n essai-ds -l app=doublon
+```
+
+**Answer:** it stays `Pending`:
+
 ```text
-daemonset.apps/doublon created
 NAME            READY   STATUS    RESTARTS   AGE
-doublon-tgfrv   0/1     Pending   0          10s
+doublon-p8gbn   0/1     Pending   0          10s
 ```
 
-Its Pod stays `Pending`. Read the reason given by the scheduler:
+**Your turn:** find the reason given by the scheduler. It is in the events of
+the Pod, at the bottom of the `kubectl describe` output.
+
+**Answer:**
 
 ```bash
-P=$(kubectl get pods -n essai-ds -l app=doublon -o name | head -1); kubectl get events -n essai-ds --field-selector involvedObject.name=${P#pod/} -o custom-columns=MESSAGE:.message --no-headers | tail -1
+kubectl describe pod -n essai-ds -l app=doublon
 ```
 
 ```text
-0/2 nodes are available: 1 node(s) didn't have free ports for the requested pod ports, 1 node(s) didn't satisfy plugin(s) [NodeAffinity]. preemption: 0/2 nodes are available: 1 No preemption victims found for incoming pod, 1 Preemption is not helpful for scheduling.
+Events:
+  Type     Reason            Age   From               Message
+  ----     ------            ----  ----               -------
+  Warning  FailedScheduling  10s   default-scheduler  0/2 nodes are available: 1 node(s) didn't have free ports for the requested pod ports, 1 node(s) didn't satisfy plugin(s) [NodeAffinity]. preemption: 0/2 nodes are available: 1 No preemption victims found for incoming pod, 1 Preemption is not helpful for scheduling.
 ```
 
 Two reasons, one per node. On the worker, port 19376 is already taken by
 `sentinelle` (`didn't have free ports`). The other node is refused by
-`NodeAffinity`: each DaemonSet Pod is tied to one specific node, and cannot
-go elsewhere. Two agents that publish the same `hostPort` therefore cannot
-share a node. Delete `doublon`:
+`NodeAffinity`: each DaemonSet Pod is bound to one specific node, and cannot
+go anywhere else. Two agents that publish the same `hostPort` therefore
+cannot share a node. Delete `doublon`:
 
 ```bash
 kubectl delete daemonset doublon -n essai-ds
 ```
 
-```text
-daemonset.apps "doublon" deleted from essai-ds namespace
-```
-
 ## 🏠 Exercise 3: share the node's network without losing the cluster's DNS
 
-A network agent often runs with `hostNetwork`. Create such a Pod and ask it
-for the `kubernetes` Service's name:
+A network agent often runs with `hostNetwork`. Write this Pod in
+`sonde-hote.yaml`:
 
-```bash
-kubectl run sonde-hote --image=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 -n essai-ds --overrides='{"spec":{"hostNetwork":true}}' -- sleep 3600; kubectl wait --for=condition=Ready pod/sonde-hote -n essai-ds --timeout=120s; kubectl exec sonde-hote -n essai-ds -- nslookup -timeout=3 kubernetes.default.svc.cluster.local; echo "code $?"
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sonde-hote
+spec:
+  hostNetwork: true
+  containers:
+    - name: sonde
+      image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+      command: [sleep, "3600"]
 ```
 
+Apply it and wait until it is ready:
+
+```bash
+kubectl apply -n essai-ds -f sonde-hote.yaml
+kubectl wait --for=condition=Ready pod/sonde-hote -n essai-ds --timeout=120s
+```
+
+**Your turn:** from this Pod, does the name of the `kubernetes` Service
+resolve? Predict, then check:
+
+```bash
+kubectl exec sonde-hote -n essai-ds -- nslookup -timeout=3 kubernetes.default.svc.cluster.local
+```
+
+**Answer:** no.
+
 ```text
-pod/sonde-hote created
-pod/sonde-hote condition met
 ;; connection timed out; no servers could be reached
 
 command terminated with exit code 1
-code 1
 ```
 
-No answer. With `hostNetwork`, the default DNS policy (`ClusterFirst`) gives
-the Pod the node's DNS, which does not know the cluster's names. Recreate it
-with `dnsPolicy: ClusterFirstWithHostNet`:
+With `hostNetwork`, the default DNS policy (`ClusterFirst`) gives the Pod the
+node's DNS, which does not know the cluster names. The policy that keeps the
+cluster DNS is called `ClusterFirstWithHostNet`.
+
+**Your turn:** add the `dnsPolicy` field with this value to `sonde-hote.yaml`,
+at the same level as `hostNetwork`. Predict: does `kubectl apply` update the
+Pod?
+
+**Answer:** no, the API refuses:
+
+```text
+The Pod "sonde-hote" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`, ...
+```
+
+Most fields of a Pod no longer change after it is created. Delete the Pod,
+apply the file, wait until it is ready, then run `nslookup` again.
+
+**Answer:**
 
 ```bash
-kubectl delete pod sonde-hote -n essai-ds; kubectl run sonde-hote --image=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 -n essai-ds --overrides='{"spec":{"hostNetwork":true,"dnsPolicy":"ClusterFirstWithHostNet"}}' -- sleep 3600; kubectl wait --for=condition=Ready pod/sonde-hote -n essai-ds --timeout=120s; kubectl exec sonde-hote -n essai-ds -- nslookup kubernetes.default.svc.cluster.local. | grep -A1 Name
+kubectl delete pod sonde-hote -n essai-ds
+kubectl apply -n essai-ds -f sonde-hote.yaml
+kubectl wait --for=condition=Ready pod/sonde-hote -n essai-ds --timeout=120s
+kubectl exec sonde-hote -n essai-ds -- nslookup -timeout=3 kubernetes.default.svc.cluster.local
 ```
 
 ```text
-pod "sonde-hote" deleted from essai-ds namespace
-pod/sonde-hote created
-pod/sonde-hote condition met
+Server:		10.96.0.10
+Address:	10.96.0.10:53
+
+
 Name:	kubernetes.default.svc.cluster.local
 Address: 10.96.0.1
 ```
 
-The name resolves. A `hostNetwork` agent that must reach Services by name
-needs this policy.
+The name resolves. An agent with `hostNetwork` that must reach Services by
+name needs this policy.
 
 ## 🚧 Exercise 4: drain a node that carries DaemonSet Pods
 
-Simulate draining the worker with `--dry-run=server`: the API checks
-everything, but nothing moves.
+`kubectl drain` empties a node before maintenance. With `--dry-run=server`,
+the API checks everything, but nothing is moved.
+
+**Your turn:** the worker carries `sentinelle` and `sonde-hote`. Predict: does
+the drain go through? Check:
 
 ```bash
-kubectl drain k8s-w1.lab --dry-run=server 2>&1 | tail -4
+kubectl drain k8s-w1.lab --dry-run=server
 ```
+
+**Answer:** no, two blockers:
 
 ```text
 There are pending nodes to be drained:
  k8s-w1.lab
-cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): calico-system/calico-node-8x2wb, calico-system/csi-node-driver-lh854, essai-ds/sentinelle-l9n54, kube-system/kube-proxy-rfprv
+cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): calico-system/calico-node-wxskl, calico-system/csi-node-driver-j5zd7, essai-ds/sentinelle-qkcwc, kube-system/kube-proxy-m8hb4
 cannot delete Pods that declare no controller (use --force to override): essai-ds/sonde-hote
 ```
 
-Two blockers. DaemonSet Pods cannot be evicted: the DaemonSet would recreate
-them straight away on the same node. And `sonde-hote`, created without a
-controller, would be lost for good. Delete `sonde-hote`, and run again with
-`--ignore-daemonsets`:
+DaemonSet Pods cannot be evicted: the DaemonSet would recreate them at once
+on the same node. And `sonde-hote`, created without a controller, would be
+lost for good.
+
+**Your turn:** remove both blockers. The message gives the option for the
+DaemonSet Pods. For `sonde-hote`, do not force: delete it yourself, then run
+the dry-run drain again.
+
+**Answer:**
 
 ```bash
-kubectl delete pod sonde-hote -n essai-ds; kubectl drain k8s-w1.lab --dry-run=server --ignore-daemonsets --delete-emptydir-data 2>&1 | tail -6
+kubectl delete pod sonde-hote -n essai-ds
+kubectl drain k8s-w1.lab --dry-run=server --ignore-daemonsets
 ```
 
 ```text
-pod "sonde-hote" deleted from essai-ds namespace
 node/k8s-w1.lab cordoned (server dry run)
-Warning: ignoring DaemonSet-managed Pods: calico-system/calico-node-8x2wb, calico-system/csi-node-driver-lh854, essai-ds/sentinelle-l9n54, kube-system/kube-proxy-rfprv
-evicting pod kube-system/coredns-7dc84c8f75-sckdv (server dry run)
+Warning: ignoring DaemonSet-managed Pods: calico-system/calico-node-wxskl, calico-system/csi-node-driver-j5zd7, essai-ds/sentinelle-qkcwc, kube-system/kube-proxy-m8hb4
 node/k8s-w1.lab drained (server dry run)
 ```
 
-The drain goes through: DaemonSet Pods stay on the node, the others would be
-evicted (here, a CoreDNS Pod). The node has not moved, since everything was a
-dry run:
+The drain goes through: the DaemonSet Pods stay on the node, and nothing else
+is left to evict. The node has not moved, since everything was a dry run:
 
 ```bash
 kubectl get nodes
@@ -222,8 +288,8 @@ kubectl get nodes
 
 ```text
 NAME         STATUS   ROLES           AGE   VERSION
-k8s-cp.lab   Ready    control-plane   35h   v1.37.2
-k8s-w1.lab   Ready    <none>          35h   v1.37.2
+k8s-cp.lab   Ready    control-plane   71m   v1.37.4
+k8s-w1.lab   Ready    <none>          68m   v1.37.4
 ```
 
 ## 🧹 Clean-up
