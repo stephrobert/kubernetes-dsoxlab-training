@@ -252,6 +252,8 @@ kubectl drain k8s-w1.lab --dry-run=server
 **Answer:** no, two blockers:
 
 ```text
+node/k8s-w1.lab cordoned (server dry run)
+error: unable to drain node "k8s-w1.lab" due to error: [cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): calico-system/calico-node-wxskl, calico-system/csi-node-driver-j5zd7, essai-ds/sentinelle-qkcwc, kube-system/kube-proxy-m8hb4, cannot delete Pods that declare no controller (use --force to override): essai-ds/sonde-hote], continuing command...
 There are pending nodes to be drained:
  k8s-w1.lab
 cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): calico-system/calico-node-wxskl, calico-system/csi-node-driver-j5zd7, essai-ds/sentinelle-qkcwc, kube-system/kube-proxy-m8hb4
