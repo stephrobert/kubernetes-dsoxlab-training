@@ -34,8 +34,8 @@ desired, scheduled and ready.
 
 ## How you will know it works
 
-The tests read the DaemonSet and its status, the node of each Pod, the control
-plane taint, and the logs of each agent.
+The tests read the DaemonSet, the node of each Pod and whether it is ready,
+the control plane taint, and the logs of each agent.
 
 ```bash
 dsoxlab check cka-daemonset-all-nodes
