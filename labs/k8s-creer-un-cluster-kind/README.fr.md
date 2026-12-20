@@ -5,8 +5,13 @@ qu'on appelle un **nœud**, y est un conteneur Docker. La leçon montre comment
 créer, arrêter et supprimer un cluster. Ce cours vous fait rencontrer les
 erreurs de kind et de kubectl qu'elle ne montre pas, et la panne d'un nœud.
 
-Vous travaillez sur des clusters d'essai, `kind`, `essai`, `duo` et `faux`. Le challenge vous
-demandera un autre cluster, `atelier` : vous le ferez seul, à la fin.
+Vous travaillez sur des clusters d'essai, `kind`, `essai`, `duo` et `faux`. Le
+challenge vous demandera un autre cluster, `atelier` : vous le ferez seul, à la
+fin.
+
+Dans plusieurs exercices, on vous demande de **prédire** un résultat avant de
+lancer la commande. Écrivez votre réponse, même en deux mots, puis comparez.
+C'est l'écart entre les deux qui vous apprend quelque chose.
 
 Page associée : [Créer votre premier cluster Kubernetes](https://www.stephane-robert.info/docs/conteneurs/orchestrateurs/kubernetes/fondamentaux/premier-cluster/).
 
@@ -24,13 +29,16 @@ comment le faire en vérifiant son empreinte. Pour vous laisser assez de
 mémoire, le lab a supprimé les clusters des autres labs : aucun cluster ne
 tourne. Le répertoire `~/atelier/` du challenge est vide.
 
-Les sorties montrées dans ce cours ont été relevées sur cette machine (Debian
-13.7, 4 Go de mémoire, kind `v0.33.0`, Docker `29.9.3`) le 20 novembre 2026.
-
 ## 📚 Exercice 1 : créer un cluster sans nom ni image
 
-La leçon donne toujours `--name` et `--image`. Voyez ce que kind fait quand
-vous les oubliez :
+La leçon donne toujours `--name` et `--image`. Vous allez les oublier tous les
+deux.
+
+**Prédisez** d'abord : sans `--name`, quel nom kind va-t-il donner au cluster ?
+Et quel nom aura le contexte de kubectl ? La leçon vous donne la règle : le
+contexte, c'est `kind-` suivi du nom du cluster.
+
+Lancez la commande :
 
 ```bash
 kind create cluster
@@ -41,23 +49,23 @@ Creating cluster "kind" ...
 Set kubectl context to "kind-kind"
 ```
 
-Sans `--name`, le cluster s'appelle `kind`, et le contexte de kubectl
-`kind-kind`. Entre ces deux lignes, kind affiche ses étapes. L'une d'elles,
-`Ensuring node image (kindest/node:v1.37.0)`, nomme l'image du nœud. Sans
-`--image`, kind prend l'image fixée à la construction du binaire kind.
-Regardez-la :
+Sans `--name`, le cluster s'appelle `kind`, et le contexte `kind-kind`. Entre
+ces deux lignes, kind affiche ses étapes. L'une d'elles,
+`Ensuring node image (kindest/node:v1.37.0)`, nomme l'image du nœud. Sans `--image`, kind prend
+l'image fixée à la construction du binaire kind.
+
+Listez les nœuds de ce cluster. Chacun est un conteneur Docker du même nom :
 
 ```bash
-docker ps --format "table {{.Names}}\t{{.Image}}"
+kind get nodes
 ```
 
 ```text
-NAMES                IMAGE
-kind-control-plane   kindest/node:v1.37.0
+kind-control-plane
 ```
 
-La colonne `IMAGE` n'affiche que le nom et l'étiquette. L'image exacte, avec
-son digest, se lit dans la configuration du conteneur :
+L'image exacte du nœud, avec son digest, se lit dans la configuration de ce
+conteneur :
 
 ```bash
 docker inspect kind-control-plane --format '{{.Config.Image}}'
@@ -67,10 +75,10 @@ docker inspect kind-control-plane --format '{{.Config.Image}}'
 kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 ```
 
-Avec ce kind `v0.33.0`, l'image par défaut est épinglée par son digest, le
-même que celui du challenge. La version tombe juste ici, mais par hasard : un
-autre binaire kind aurait fixé une autre image, donc une autre version de
-Kubernetes. Supprimez ce cluster :
+Gardez cette ligne sous les yeux : c'est l'image de la formation, celle du
+challenge. Elle tombe juste ici, mais par hasard : un autre binaire kind aurait
+fixé une autre image, donc une autre version de Kubernetes. Supprimez ce
+cluster :
 
 ```bash
 kind delete cluster
@@ -86,91 +94,118 @@ supprime sans demander de confirmation.
 
 ## 📚 Exercice 2 : créer un cluster dont le nom est déjà pris
 
-Créez le cluster `essai` comme le fait la leçon, avec son nom et son image
-épinglée par digest. Puis relancez exactement la même commande :
+Écrivez vous-même la commande qui crée le cluster **`essai`** avec l'image
+relevée à l'exercice 1. Il vous faut deux options : `--name` pour le nom,
+`--image` pour l'image. Copiez l'image depuis votre terminal, digest compris.
 
-```bash
-kind create cluster --name essai \
-  --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-kind create cluster --name essai \
-  --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-```
+Une fois le cluster créé, **prédisez** : si vous relancez exactement la même
+commande, kind va-t-il remplacer `essai` par un cluster neuf, ou refuser ?
+
+Relancez-la (flèche du haut, puis Entrée) :
 
 ```text title="Fin de la sortie"
 ERROR: failed to create cluster: node(s) already exist for a cluster with the name "essai"
 ```
 
-La première commande crée le cluster. La seconde refuse : kind ne remplace
-jamais un cluster existant. Pour repartir de zéro, il faut d'abord
-`kind delete cluster --name essai`. Gardez `essai` : il sert à l'exercice
-suivant.
+kind ne remplace jamais un cluster existant. Pour repartir de zéro, il faut
+d'abord `kind delete cluster --name essai`. Gardez `essai` : il sert à
+l'exercice suivant.
 
 ## 📚 Exercice 3 : vérifier ce qui survit à un arrêt
 
 La leçon affirme qu'un cluster arrêté par `docker stop` garde ses objets.
 Vérifiez-le. Créez d'abord un objet témoin : un **ConfigMap**, un petit objet
-qui stocke des réglages. Relevez son **UID**, l'identifiant unique que
-Kubernetes lui donne à sa création :
+qui stocke des réglages.
 
 ```bash
 kubectl create configmap temoin --from-literal=couleur=vert
-kubectl get configmap temoin -o jsonpath='{.metadata.uid}{"\n"}'
+kubectl get configmap temoin -o yaml
 ```
 
 ```text
 configmap/temoin created
-30183449-6477-45af-abeb-ff7b1b4a3a42
+apiVersion: v1
+data:
+  couleur: vert
+kind: ConfigMap
+metadata:
+  creationTimestamp: "2026-12-20T15:59:33Z"
+  name: temoin
+  namespace: default
+  resourceVersion: "303"
+  uid: b9d3778a-e115-465b-908b-1979152f1ca1
 ```
 
-Arrêtez le nœud d'`essai`, puis relancez-le :
+Notez son **uid** : c'est l'identifiant unique que Kubernetes donne à un objet
+à sa création. Un objet recréé aurait un autre uid.
+
+Le cluster `essai` n'a qu'un nœud, son control plane. Son conteneur porte le
+nom que `kind get nodes --name essai` affiche. Arrêtez-le, puis relancez-le :
 
 ```bash
-docker stop $(docker ps -q --filter "name=essai-")
-docker start $(docker ps -aq --filter "name=essai-")
+docker stop essai-control-plane
+docker start essai-control-plane
+```
+
+```text
+essai-control-plane
+essai-control-plane
+```
+
+**Prédisez** : quand le cluster répondra de nouveau, le témoin aura-t-il le
+même uid ? Attendez que le nœud soit prêt :
+
+```bash
 kubectl wait --for=condition=Ready nodes --all --timeout=120s
 ```
 
 ```text
-8e98c8e38245
-8e98c8e38245
 Error from server (Forbidden): nodes is forbidden: User "kubernetes-admin" cannot list resource "nodes" in API group "" at the cluster scope
 ```
 
 Le refus `Forbidden` est passager. Le serveur d'API vient de redémarrer : il
 répond déjà, mais il n'a pas encore chargé les règles qui disent qui a le droit
-de faire quoi. Selon le moment, vous pouvez aussi voir `connection refused`.
-Attendez quelques secondes, relancez `kubectl wait`, puis relisez le témoin :
+de faire quoi. Selon le moment, vous pouvez aussi voir `connection refused`, ou
+directement `condition met`. Attendez quelques secondes et relancez
+`kubectl wait` jusqu'à lire `condition met`. Relisez alors le témoin avec la
+même commande `kubectl get configmap temoin -o yaml`, et comparez l'uid et la
+valeur de `couleur` avec votre première lecture.
 
-```bash
-kubectl get configmap temoin -o jsonpath='{.metadata.uid} {.data.couleur}{"\n"}'
-```
-
-```text
-30183449-6477-45af-abeb-ff7b1b4a3a42 vert
-```
-
-Même UID, même valeur : c'est le même objet, il n'a pas été recréé. Les
+Même uid, même valeur : c'est le même objet, il n'a pas été recréé. Les
 données du cluster vivent dans le conteneur du nœud, et `docker stop` ne
 supprime pas le conteneur.
 
-## 📚 Exercice 4 : lire l'erreur d'un fichier de configuration
+## 📚 Exercice 4 : écrire un fichier de configuration et lire son erreur
 
-Un cluster de plusieurs nœuds se décrit dans un fichier. Écrivez
+Un cluster de plusieurs nœuds se décrit dans un fichier. Vous allez écrire
 `~/essai/kind-duo.yaml` pour un control plane et un **worker**, le nœud qui
-fait tourner les applications. Glissez-y une faute : `Worker` avec une
-majuscule.
+fait tourner les applications. Créez le répertoire :
 
 ```bash
 mkdir -p ~/essai
-cat > ~/essai/kind-duo.yaml <<'EOF'
+```
+
+Ouvrez le fichier avec un éditeur, par exemple `nano ~/essai/kind-duo.yaml`, et
+recopiez ce squelette en remplaçant chaque `___` :
+
+```yaml
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
   - role: control-plane
-    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-  - role: Worker
-    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-EOF
+    image: ___
+  - role: ___
+    image: ___
+```
+
+- Les deux `image:` reçoivent l'image relevée à l'exercice 1, digest compris.
+- Le second `role:` est celui d'un worker. Écrivez-le **volontairement faux**,
+  avec une majuscule : `Worker`.
+
+**Prédisez** : avec cette faute, kind va-t-il créer le control plane puis
+échouer sur le worker, ou refuser avant de créer quoi que ce soit ?
+
+```bash
 kind create cluster --name duo --config ~/essai/kind-duo.yaml
 kind get clusters
 ```
@@ -180,12 +215,13 @@ ERROR: failed to create cluster: invalid configuration for node 1: "Worker" is n
 essai
 ```
 
-kind lit le fichier avant de créer quoi que ce soit. Il nomme le nœud fautif
-par sa position dans la liste, en comptant à partir de 0 : le nœud 1 est le
-second. Aucun cluster `duo` n'a été créé. Corrigez la faute :
+kind lit le fichier avant de créer quoi que ce soit : aucun cluster `duo`
+n'existe. Il nomme le nœud fautif par sa position dans la liste, en comptant à
+partir de 0 : le nœud 1 est le second.
+
+Rouvrez le fichier dans l'éditeur et corrigez la faute. Vérifiez les deux rôles :
 
 ```bash
-sed -i "s/role: Worker/role: worker/" ~/essai/kind-duo.yaml
 grep role ~/essai/kind-duo.yaml
 ```
 
@@ -197,92 +233,116 @@ grep role ~/essai/kind-duo.yaml
 ## 📚 Exercice 5 : mettre l'image dans le fichier
 
 Votre fichier donne l'image de chaque nœud avec `image:`. Vous n'avez donc plus
-besoin de `--image`. Créez `duo` avec le seul fichier :
-
-```bash
-kind create cluster --name duo --config ~/essai/kind-duo.yaml
-docker ps --filter "name=duo-" --format "table {{.Names}}\t{{.Image}}"
-```
+besoin de `--image`. Relancez la création de `duo` (flèche du haut, jusqu'à la
+commande `kind create cluster --name duo ...`) :
 
 ```text title="Extrait de la sortie"
 Creating cluster "duo" ...
 Set kubectl context to "kind-duo"
-NAMES               IMAGE
-duo-worker          kindest/node:v1.37.0
-duo-control-plane   kindest/node:v1.37.0
 ```
 
-Pendant la création, l'étape `Joining worker nodes` rattache le worker au
-control plane. Les deux nœuds tournent sur l'image du fichier. Si vous donnez
-aussi `--image`, c'est elle qui l'emporte, pour tous les nœuds. Vérifiez-le
-avec un fichier qui cite une image qui n'existe pas :
+Parmi les étapes, `Joining worker nodes` rattache le worker au control plane. Listez les
+nœuds du cluster `duo` avec la commande de l'exercice 1, en ajoutant le nom du
+cluster :
 
 ```bash
-cat > ~/essai/kind-faux.yaml <<'EOF'
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-nodes:
-  - role: control-plane
-    image: kindest/node:v0.0.0-image-qui-n-existe-pas
-EOF
-kind create cluster --name faux --config ~/essai/kind-faux.yaml \
-  --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-docker ps --filter "name=faux-" --format "{{.Image}}"
+kind get nodes --name duo
+```
+
+```text
+duo-control-plane
+duo-worker
+```
+
+Et si l'image est donnée deux fois, dans le fichier **et** avec `--image` ?
+Vous allez le vérifier avec un fichier qui cite une image qui n'existe pas.
+Partez d'une copie :
+
+```bash
+cp ~/essai/kind-duo.yaml ~/essai/kind-faux.yaml
+```
+
+Dans l'éditeur, modifiez `kind-faux.yaml` :
+
+- supprimez les deux lignes du worker, pour ne garder que le control plane ;
+- remplacez son image par `kindest/node:v0.0.0-image-qui-n-existe-pas`.
+
+**Prédisez** : si vous créez le cluster `faux` avec ce fichier **et** l'option
+`--image` de l'exercice 2, sur quelle image démarre son nœud ? Ou bien la
+création échoue-t-elle ?
+
+Écrivez la commande : `--name faux`, `--config` vers ce fichier, et `--image`
+avec l'image de la formation. Puis lisez l'image du nœud :
+
+```bash
+docker inspect faux-control-plane --format '{{.Config.Image}}'
+```
+
+```text
+kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+```
+
+Le cluster `faux` a démarré sur l'image de `--image` : celle du fichier n'a
+jamais été téléchargée. `--image` l'emporte, pour tous les nœuds. Les deux
+façons sont donc valables : l'image dans la commande, ou nœud par nœud dans le
+fichier. Supprimez `faux`, puis revenez sur `duo` :
+
+```bash
 kind delete cluster --name faux
 kubectl config use-context kind-duo
 ```
 
-```text title="Extrait de la sortie"
-kindest/node:v1.37.0
+```text
 Deleting cluster "faux" ...
+Deleted nodes: ["faux-control-plane"]
 Switched to context "kind-duo".
 ```
 
-Le cluster `faux` a démarré sur l'image de `--image` : celle du fichier n'a
-jamais été téléchargée. Les deux façons sont donc valables : l'image dans la
-commande, ou nœud par nœud dans le fichier.
-
 ## 📚 Exercice 6 : voir un worker tomber
 
-Arrêtez le conteneur du worker de `duo`, comme une panne de machine. Attendez
-une minute, puis regardez les nœuds :
+Simulez une panne de machine : **arrêtez le conteneur du worker de `duo`**. Son
+nom, vous l'avez lu à l'exercice 5 ; la commande, à l'exercice 3.
+
+**Prédisez** : juste après l'arrêt, quel `STATUS` affiche `kubectl get nodes`
+pour ce worker ? Et une minute plus tard ? Regardez tout de suite, puis attendez
+une minute et regardez de nouveau :
 
 ```bash
-docker stop duo-worker
-sleep 60
 kubectl get nodes
 ```
 
-```text
-duo-worker
+```text title="Au bout d'une minute"
 NAME                STATUS     ROLES           AGE   VERSION
-duo-control-plane   Ready      control-plane   87s   v1.37.0
-duo-worker          NotReady   <none>          77s   v1.37.0
+duo-control-plane   Ready      control-plane   92s   v1.37.0
+duo-worker          NotReady   <none>          82s   v1.37.0
 ```
 
-Le nœud n'est pas `NotReady` tout de suite : sur cette machine, il l'est devenu
-au bout de 55 secondes environ. Lisez pourquoi :
+Juste après l'arrêt, le worker est encore `Ready` : le control plane ne sait
+pas encore qu'il est tombé. Il passe `NotReady` au bout d'une minute environ.
+Lisez pourquoi, dans la section `Conditions` de la description du nœud :
 
 ```bash
-kubectl describe node duo-worker | grep -A6 "^Conditions"
+kubectl describe node duo-worker
 ```
 
-```text
+```text title="Extrait de la sortie, section Conditions"
 Conditions:
   Type             Status    LastHeartbeatTime                 LastTransitionTime                Reason              Message
   ----             ------    -----------------                 ------------------                ------              -------
-  MemoryPressure   Unknown   Fri, 20 Nov 2026 06:53:13 +0000   Fri, 20 Nov 2026 06:54:13 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
-  DiskPressure     Unknown   Fri, 20 Nov 2026 06:53:13 +0000   Fri, 20 Nov 2026 06:54:13 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
-  PIDPressure      Unknown   Fri, 20 Nov 2026 06:53:13 +0000   Fri, 20 Nov 2026 06:54:13 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
-  Ready            Unknown   Fri, 20 Nov 2026 06:53:13 +0000   Fri, 20 Nov 2026 06:54:13 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  MemoryPressure   Unknown   Sun, 20 Dec 2026 16:01:02 +0000   Sun, 20 Dec 2026 16:02:00 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  DiskPressure     Unknown   Sun, 20 Dec 2026 16:01:02 +0000   Sun, 20 Dec 2026 16:02:00 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  PIDPressure      Unknown   Sun, 20 Dec 2026 16:01:02 +0000   Sun, 20 Dec 2026 16:02:00 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
+  Ready            Unknown   Sun, 20 Dec 2026 16:01:02 +0000   Sun, 20 Dec 2026 16:02:00 +0000   NodeStatusUnknown   Kubelet stopped posting node status.
 ```
 
 Le **kubelet** est le programme qui tourne sur chaque nœud et donne de ses
-nouvelles au control plane. Son dernier message (`LastHeartbeatTime`) date de
-06:53:13. Une minute plus tard (`LastTransitionTime`), sans nouvelles, le
-control plane a passé toutes les conditions à `Unknown`. Il ne sait pas ce
-qu'est devenu le nœud : il sait seulement qu'il ne répond plus. Relancez le
-worker :
+nouvelles au control plane. Comparez les deux colonnes d'heure : son dernier
+message (`LastHeartbeatTime`) et le passage à `Unknown`
+(`LastTransitionTime`) sont séparés d'environ une minute. Sans nouvelles pendant ce
+délai, le control plane a passé toutes les conditions à `Unknown`. Il ne sait
+pas ce qu'est devenu le nœud : il sait seulement qu'il ne répond plus.
+
+Relancez le worker, puis attendez qu'il soit prêt :
 
 ```bash
 docker start duo-worker
@@ -296,20 +356,29 @@ node/duo-worker condition met
 
 ## 📚 Exercice 7 : supprimer le cluster sur lequel on travaille
 
-Le contexte actif est `kind-duo`. Supprimez ce cluster, puis lancez une
-commande kubectl :
+Le contexte actif est `kind-duo`. Vérifiez-le, puis supprimez ce cluster :
 
 ```bash
 kubectl config current-context
 kind delete cluster --name duo
+```
+
+```text
+kind-duo
+Deleting cluster "duo" ...
+Deleted nodes: ["duo-control-plane" "duo-worker"]
+```
+
+Le cluster `essai` tourne toujours. **Prédisez** : que va répondre
+`kubectl get nodes` maintenant ? Les nœuds d'`essai`, une erreur, ou autre
+chose ?
+
+```bash
 kubectl config current-context
 kubectl get nodes
 ```
 
 ```text title="Extrait de la sortie"
-kind-duo
-Deleting cluster "duo" ...
-Deleted nodes: ["duo-worker" "duo-control-plane"]
 error: current-context is not set
 The connection to the server localhost:8080 was refused - did you specify the right host or port?
 ```
@@ -318,24 +387,34 @@ kind a retiré le contexte `kind-duo` avec le cluster. kubectl n'a plus de
 contexte actif, et il se rabat sur une adresse par défaut, `localhost:8080`,
 où rien n'écoute. Plusieurs lignes `memcache.go` précèdent ce message : elles
 disent la même chose. Un message qui cite `localhost:8080` signale donc un
-kubectl sans contexte actif, même si vos clusters tournent. Choisissez-en un :
+kubectl sans contexte actif, même si vos clusters tournent.
+
+Listez les contextes qui restent :
 
 ```bash
 kubectl config get-contexts
-kubectl config use-context kind-essai
-kubectl get configmap temoin
 ```
 
 ```text
 CURRENT   NAME         CLUSTER      AUTHINFO     NAMESPACE
           kind-essai   kind-essai   kind-essai
-Switched to context "kind-essai".
-NAME     DATA   AGE
-temoin   1      114s
 ```
 
-Aucune étoile dans la colonne `CURRENT` : aucun contexte n'était actif. Après
-`use-context`, kubectl retrouve `essai` et son témoin.
+Aucune étoile dans la colonne `CURRENT` : aucun contexte n'est actif. Activez
+celui d'`essai` en complétant la commande, puis relisez le témoin :
+
+```text
+kubectl config use-context ___
+kubectl get configmap temoin
+```
+
+```text
+Switched to context "kind-essai".
+NAME     DATA   AGE
+temoin   1      2m40s
+```
+
+kubectl retrouve `essai` et son témoin.
 
 ## 🧹 Nettoyage
 
