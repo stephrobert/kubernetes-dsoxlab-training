@@ -152,8 +152,9 @@ host:30500/galerie/vignettes:1.0": failed to resolve reference "localhost:30500/
 : no basic auth credentials
 ```
 
-`no basic auth credentials`: the client sent no credentials. Remember this
-message: a registry that receives a **wrong** password answers differently.
+`no basic auth credentials`: the client had no credentials to send. Remember
+this message. The registry refuses a **wrong** password with the same code,
+`401`, but the event of the Pod then shows another text.
 
 ## 📚 Exercise 4: a Secret aimed at the wrong server
 

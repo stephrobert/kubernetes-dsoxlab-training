@@ -42,9 +42,9 @@ On ne change pas les volumes d'un Pod qui tourne : il faut le recréer.
 
 Le dernier test vérifie **les deux côtés**. Il vérifie que le fichier
 traverse, puis il fait écrire le producteur **hors** du répertoire partagé et
-vérifie que ce second fichier **ne traverse pas**. Monter le volume trop haut,
-sur la racine ou sur `/var`, ferait passer la première moitié et échouer la
-seconde.
+vérifie que ce second fichier **ne traverse pas**. Un volume monté trop haut,
+par exemple sur `/var`, partage tout ce qui s'y écrit et cache ce que l'image y
+avait placé : la première moitié passerait, la seconde échouerait.
 
 ```bash
 dsoxlab check ckad-volumes-partage-entre-conteneurs

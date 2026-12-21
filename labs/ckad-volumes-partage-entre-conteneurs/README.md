@@ -167,7 +167,9 @@ command terminated with exit code 1
 
 Only the mounted directory is shared. Everything else in each container stays
 its own. That is why you mount the volume where the files to exchange go, and
-no higher: on `/`, it would share everything. Here is the mount, seen from the
+no higher. A volume mounted on `/var` would share everything both containers
+write there. It would also hide the files the image had placed in `/var`: the
+container would see the volume instead. Here is the mount, seen from the
 reader:
 
 ```bash

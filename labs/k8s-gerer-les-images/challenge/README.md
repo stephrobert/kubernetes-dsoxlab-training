@@ -33,13 +33,16 @@ A tag points to an image today; a digest points to it forever. The image a Pod
 really runs is read in its status, not in its spec.
 
 A Pod that cannot pull its image says why in its events. Read them before
-correcting anything. A registry does not refuse a client that sends nothing
-and a client that sends a wrong password in the same way. A docker-registry
-Secret is read by decoding its `.dockerconfigjson` field.
+correcting anything. The registry gives the same answer to a client that sends
+nothing and to a client that sends a wrong password, but the text of the event
+changes: read it in full. A docker-registry Secret is read by decoding its
+`.dockerconfigjson` field.
 
 The credentials of a private registry are given to a Pod, or to its
-ServiceAccount. They are added when a Pod is created: a Pod that already
-exists does not receive them.
+ServiceAccount. When it is created, the Pod receives the **name** of the Secret
+its ServiceAccount carries. The **content** of the Secret is read again at each
+attempt: if the Pod already names the Secret, fixing that Secret in place is
+enough.
 
 ## ✅ How you will know it works
 
