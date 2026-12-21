@@ -198,8 +198,10 @@ libre     BestEffort
 - `Burstable` : un budget, mais des limits au-dessus des requests ;
 - `BestEffort` : aucun budget.
 
-Quand un nœud manque de mémoire, Kubernetes expulse d'abord les Pods
-`BestEffort`, puis les `Burstable`, et les `Guaranteed` en dernier.
+Quand un nœud manque de mémoire, Kubernetes expulse d'abord les Pods qui
+consomment plus que leur request, en commençant par les moins prioritaires.
+Un Pod `BestEffort` n'a pas de request : il fait donc partie des premiers
+visés.
 
 ## 📚 Exercice 5 : dépasser sa limite de mémoire
 
