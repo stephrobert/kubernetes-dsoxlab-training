@@ -168,8 +168,10 @@ command terminated with exit code 1
 
 Seul le répertoire monté est partagé. Tout le reste de chaque conteneur reste à
 lui. C'est pourquoi on monte le volume là où passent les fichiers à échanger,
-et pas plus haut : sur `/`, il partagerait tout. Voici le montage vu du
-relecteur :
+et pas plus haut. Un volume monté sur `/var` partagerait tout ce que les deux
+conteneurs y écrivent. Il cacherait aussi les fichiers que l'image avait placés
+dans `/var` : le conteneur verrait le volume à leur place. Voici le montage vu
+du relecteur :
 
 ```bash
 kubectl exec atelier -n essai-volumes -c relecteur -- sh -c 'mount | grep /partage'

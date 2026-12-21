@@ -35,13 +35,15 @@ L'image qu'un Pod fait vraiment tourner se lit dans son statut, pas dans sa
 spec.
 
 Un Pod qui ne tire pas son image dit pourquoi dans ses événements. Lisez-les
-avant de corriger quoi que ce soit. Un registre ne refuse pas de la même façon
-un client qui n'envoie rien et un client qui envoie un mauvais mot de passe.
-Un Secret docker-registry se lit en décodant son champ `.dockerconfigjson`.
+avant de corriger quoi que ce soit. Le registre fait la même réponse à un client
+qui n'envoie rien et à un client qui envoie un mauvais mot de passe, mais le
+texte de l'événement change : lisez-le en entier. Un Secret docker-registry se
+lit en décodant son champ `.dockerconfigjson`.
 
 Les identifiants d'un registre privé se donnent à un Pod, ou à son
-ServiceAccount. Ils sont ajoutés à la création d'un Pod : un Pod qui existe
-déjà ne les reçoit pas.
+ServiceAccount. À sa création, le Pod reçoit le **nom** du Secret que porte son
+ServiceAccount. Le **contenu** du Secret est relu à chaque essai : si le Pod
+cite déjà le Secret, corriger ce Secret en place suffit.
 
 ## ✅ Comment vous saurez que c'est bon
 

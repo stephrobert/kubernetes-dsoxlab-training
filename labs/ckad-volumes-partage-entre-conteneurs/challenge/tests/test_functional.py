@@ -4,11 +4,12 @@ Ces tests lisent l'état réel des conteneurs du Pod collecteur, jamais les
 commandes tapées. Un test vérifie un seul état demandé par l'énoncé.
 
 Le dernier test est celui qui compte : un candidat qui monterait le volume sur
-la RACINE des deux conteneurs ferait passer le deuxième sans avoir compris ce
-qu'un volume partage. On écrit donc un fichier HORS du volume et on vérifie
-qu'il ne traverse pas. Ce test exige d'abord que le partage fonctionne : sans
-cette précondition, il serait vrai dès l'état de départ, où le lecteur ne voit
-rien du tout.
+/var dans les deux conteneurs ferait passer le deuxième sans avoir compris ce
+qu'un volume partage. Sur la racine, le Pod ne démarre pas : containerd refuse
+le montage (mesuré le 2026-12-21 en v1.37.4). On écrit donc un fichier HORS du
+volume et on vérifie qu'il ne traverse pas. Ce test exige d'abord que le
+partage fonctionne : sans cette précondition, il serait vrai dès l'état de
+départ, où le lecteur ne voit rien du tout.
 
 Tous échouent avant le travail : le Pod posé par le setup n'a aucun volume.
 
@@ -133,9 +134,9 @@ def test_ce_qui_est_ecrit_hors_du_volume_reste_invisible_au_lecteur(host):
     _dans(host, "producteur", f"rm -f {HORS_VOLUME}")
     assert not traverse, message(
         en=f"A file written by the producer OUTSIDE the volume, in {HORS_VOLUME}, is visible to the reader. "
-        "The two containers share far more than the requested directory: that is the signature of a "
-        "volume mounted too high, on the root or on /var.",
+        "The two containers share more than the requested directory: the volume is mounted too high, on "
+        "/var for example. Mounted there, it also hides what the image had placed in that directory.",
         fr=f"Un fichier écrit par le producteur HORS du volume, dans {HORS_VOLUME}, est visible par le "
-        "lecteur. Les deux conteneurs partagent bien plus que le répertoire demandé : c'est la signature "
-        "d'un volume monté trop haut, sur la racine ou sur /var.",
+        "lecteur. Les deux conteneurs partagent plus que le répertoire demandé : le volume est monté trop "
+        "haut, par exemple sur /var. Monté là, il cache aussi ce que l'image avait placé dans ce répertoire.",
     )

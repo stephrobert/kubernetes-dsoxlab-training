@@ -41,8 +41,9 @@ You cannot change a Pod's volumes while it runs: it must be created again.
 
 The last test checks **both sides**. It checks that the file crosses, then it
 makes the producer write **outside** the shared directory and checks that this
-second file **does not cross**. Mounting the volume too high, on the root or on
-`/var`, would pass the first half and fail the second.
+second file **does not cross**. A volume mounted too high, on `/var` for
+example, shares everything written there and hides what the image had placed
+there: the first half would pass, the second would fail.
 
 ```bash
 dsoxlab check ckad-volumes-partage-entre-conteneurs

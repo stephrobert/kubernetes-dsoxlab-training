@@ -151,9 +151,9 @@ host:30500/galerie/vignettes:1.0": failed to resolve reference "localhost:30500/
 : no basic auth credentials
 ```
 
-`no basic auth credentials` : le client n'a envoyé aucun identifiant. Retenez
-ce message : un registre qui reçoit un **mauvais** mot de passe répond
-autrement.
+`no basic auth credentials` : le client n'avait aucun identifiant à envoyer.
+Retenez ce message. Le registre refuse un **mauvais** mot de passe avec le même
+code, `401`, mais l'événement du Pod affiche alors un autre texte.
 
 ## 📚 Exercice 4 : un Secret qui vise le mauvais serveur
 
