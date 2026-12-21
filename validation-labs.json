@@ -860,19 +860,19 @@
    "total": 2
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 146,
+  "date": "2026-12-21",
+  "duree_s": 233,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 23 objets hors kube-system",
+   "cluster photographié, v1.37.4, 12 objets hors kube-system",
    "avant le travail : 0/2",
    "après la solution : 2/2",
    "après clean et run : 0/2",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-cka-kubectl-debug.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -2480,19 +2480,19 @@
    "total": 3
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 262,
+  "date": "2026-12-21",
+  "duree_s": 351,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 12 objets hors kube-system",
    "avant le travail : 0/3",
    "après la solution : 3/3",
    "après clean et run : 0/3",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-ckad-in-place-pod-vertical-scaling.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -2590,19 +2590,19 @@
    "total": 5
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 176,
+  "date": "2026-12-21",
+  "duree_s": 482,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 12 objets hors kube-system",
    "avant le travail : 0/5",
    "après la solution : 5/5",
    "après clean et run : 0/5",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-ckad-job-cronjob.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -2825,19 +2825,19 @@
    "total": 4
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 172,
+  "date": "2026-12-21",
+  "duree_s": 216,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 12 objets hors kube-system",
    "avant le travail : 0/4",
    "après la solution : 4/4",
    "après clean et run : 0/4",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-ckad-pod-resources-labels.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -3293,19 +3293,19 @@
    "total": 4
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 161,
+  "date": "2026-12-21",
+  "duree_s": 244,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 12 objets hors kube-system",
    "avant le travail : 0/4",
    "après la solution : 4/4",
    "après clean et run : 0/4",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-ckad-troubleshoot-missing-configmap.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -3347,19 +3347,19 @@
    "total": 3
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 296,
+  "date": "2026-12-21",
+  "duree_s": 365,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 12 objets hors kube-system",
    "avant le travail : 0/3",
    "après la solution : 3/3",
    "après clean et run : 0/3",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-ckad-volumes-partage-entre-conteneurs.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
