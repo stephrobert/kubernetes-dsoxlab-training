@@ -3348,7 +3348,7 @@
   },
   "cible": "k8s-cp.lab",
   "date": "2026-12-21",
-  "duree_s": 365,
+  "duree_s": 327,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
@@ -8243,12 +8243,12 @@
    "total": 3
   },
   "cible": "k8s-kind.lab",
-  "date": "2026-11-21",
-  "duree_s": 347,
+  "date": "2026-12-21",
+  "duree_s": 350,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.0, 80 objets hors kube-system",
+   "cluster photographié, v1.37.0, 20 objets hors kube-system",
    "avant le travail : 0/3",
    "après la solution : 3/3",
    "après clean et run : 0/3",
