@@ -199,8 +199,9 @@ libre     BestEffort
 - `Burstable`: a budget, but limits above the requests;
 - `BestEffort`: no budget.
 
-When a node runs short of memory, Kubernetes evicts the `BestEffort` Pods
-first, then the `Burstable` ones, and the `Guaranteed` ones last.
+When a node runs short of memory, Kubernetes first evicts the Pods that use
+more than their request, starting with the lowest priority. A `BestEffort`
+Pod has no request, so it is among the first targets.
 
 ## 📚 Exercise 5: go over the memory limit
 
