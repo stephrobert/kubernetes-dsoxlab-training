@@ -2826,7 +2826,7 @@
   },
   "cible": "k8s-cp.lab",
   "date": "2026-12-21",
-  "duree_s": 216,
+  "duree_s": 197,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
