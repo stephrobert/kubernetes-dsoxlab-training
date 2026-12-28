@@ -3,7 +3,7 @@
 #
 # La version est BORNÉE, et ce n'est pas de la frilosité.
 #
-# Sans borne, `ansible-galaxy collection install -r requirements.yml` prend la
+# Sans borne, une installation depuis Galaxy prenait la
 # dernière publiée. Mesuré le 2026-09-15 : la version qui a servi à valider les
 # 37 labs est la **11.4.7**, et la dernière publiée est la **13.4.0** — deux
 # majeures d'écart. Une installation faite aujourd'hui ne jouerait donc pas ce
@@ -14,11 +14,22 @@
 # Ansible cassent leurs interfaces, jamais dans un correctif.
 #
 # POUR MONTER DE MAJEURE, l'ordre est le suivant, et il n'a pas de raccourci :
-#   1. relever la borne ici ;
+#   1. remplacer ici le commit par celui de la nouvelle version ;
 #   2. rejouer le catalogue entier (`python3 scripts/valider-labs.py`) ;
 #   3. ne committer que si les 37 labs rendent VALIDE.
 # Annoncer une version qu'on n'a pas jouée est précisément ce que ce dépôt
 # refuse de faire.
+#
+# Sources Git seulement, jamais Galaxy : galaxy.ansible.com a été compromis en
+# décembre 2026. La version validée est donc épinglée sur son commit exact,
+# plus strictement encore qu'une borne. Installation, depuis la racine :
+#
+#     ansible-galaxy collection install -r requirements.yml --no-deps
+#
+# `--no-deps` empêche ansible-galaxy de chercher les dépendances sur Galaxy :
+# elles s'écrivent ici (aucune pour community.general 11.4.7).
 collections:
-  - name: community.general
-    version: ">=11.4.7,<12.0.0"
+  # community.general 11.4.7
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: 334f8d37087a4149c8e44b377bff6b414d9a0e8c

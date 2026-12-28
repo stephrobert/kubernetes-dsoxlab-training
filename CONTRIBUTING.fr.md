@@ -14,7 +14,7 @@ issue plutôt que de la contourner localement.
 uv tool install dsoxlab        # la CLI, outil externe
 git clone https://github.com/stephrobert/kubernetes-dsoxlab-training.git
 cd kubernetes-dsoxlab-training
-ansible-galaxy collection install -r requirements.yml
+ansible-galaxy collection install -r requirements.yml --no-deps
 pre-commit install --install-hooks
 dsoxlab doctor                 # vérifier l'environnement
 ```

@@ -49,8 +49,8 @@ Chaque lab pose un état initial, énonce un objectif, et valide en lisant
   **6,5 Go et 45 Go**. Ces tailles sont mesurées, pas estimées, et le
   [`meta.yml`](meta.yml) porte le relevé.
 - **Les collections Ansible** de [`requirements.yml`](requirements.yml), dont
-  les versions sont **bornées à dessein** : celles qui ont validé le catalogue,
-  pas les dernières publiées.
+  les versions sont **épinglées à dessein** sur le commit de leur dépôt Git :
+  celles qui ont validé le catalogue, jamais Galaxy.
 - **Un accès réseau sortant** au premier provision, pour récupérer l'image de
   base et les paquets Kubernetes.
 
@@ -71,7 +71,7 @@ git clone https://github.com/stephrobert/kubernetes-dsoxlab-training.git
 cd kubernetes-dsoxlab-training
 
 # 3. Les collections Ansible, aux versions bornées
-ansible-galaxy collection install -r requirements.yml
+ansible-galaxy collection install -r requirements.yml --no-deps
 
 # 4. Vérifier le contrat et la machine
 dsoxlab validate-structure

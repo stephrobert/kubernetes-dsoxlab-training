@@ -48,8 +48,8 @@ state of the system**, never the commands typed.
   sizes are measured, not estimated, and [`meta.yml`](meta.yml) carries the
   reading.
 - **The Ansible collections** of [`requirements.yml`](requirements.yml), whose
-  versions are **bounded on purpose**: the ones that validated the catalogue,
-  not the latest published.
+  versions are **pinned on purpose** to a commit of their Git repository: the
+  ones that validated the catalogue, never Galaxy.
 - **Outbound network access** on first provision, to pull the base image and
   the Kubernetes packages.
 
@@ -70,7 +70,7 @@ git clone https://github.com/stephrobert/kubernetes-dsoxlab-training.git
 cd kubernetes-dsoxlab-training
 
 # 3. The Ansible collections, at the bounded versions
-ansible-galaxy collection install -r requirements.yml
+ansible-galaxy collection install -r requirements.yml --no-deps
 
 # 4. Check the contract and the machine
 dsoxlab validate-structure
