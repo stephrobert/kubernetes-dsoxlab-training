@@ -5177,8 +5177,8 @@
    "total": 6
   },
   "cible": "k8s-kind.lab",
-  "date": "2026-11-21",
-  "duree_s": 205,
+  "date": "2026-12-30",
+  "duree_s": 234,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
