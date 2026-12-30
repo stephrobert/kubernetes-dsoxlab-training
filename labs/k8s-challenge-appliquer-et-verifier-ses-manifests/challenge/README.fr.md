@@ -35,9 +35,10 @@ base, et une livraison qu'elle puisse rejouer sans surveiller l'écran.
 
 ## ✅ Comment vous saurez que c'est bon
 
-Les tests construisent vos deux variantes, lisent le cluster, puis effacent le
-namespace de production et lancent `livrer.sh production` : à son retour, les
-trois exemplaires doivent déjà être disponibles. Le délai du cahier des charges
+Les tests construisent vos deux variantes, lisent le cluster, puis suppriment le
+Deployment de production et lancent `livrer.sh production` : à son retour, les
+trois exemplaires doivent déjà être disponibles. La production est donc
+reconstruite depuis vos fichiers : la nouvelle image doit y être écrite. Le délai du cahier des charges
 est tiré au sort à la préparation. Le seuil de réussite est de 70 %, et les
 deux exigences bloquantes doivent être tenues.
 
