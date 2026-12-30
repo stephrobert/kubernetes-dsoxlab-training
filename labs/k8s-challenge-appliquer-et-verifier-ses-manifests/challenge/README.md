@@ -36,8 +36,9 @@ one base, and a delivery it can replay without watching the screen.
 ## ✅ How you will know it works
 
 The tests build your two variants, read the cluster, then delete the
-production namespace and run `livrer.sh production`: when it returns, the three
-copies must already be available. The delay of the requirements is drawn at
+production Deployment and run `livrer.sh production`: when it returns, the three
+copies must already be available. Production is therefore rebuilt from your
+files: the new image must be written in them. The delay of the requirements is drawn at
 random during preparation. The pass mark is 70 %, and both blocking
 requirements must be met.
 

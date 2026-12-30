@@ -20,6 +20,7 @@ charges.
 from __future__ import annotations
 
 import json
+import shlex
 
 import pytest
 
@@ -55,7 +56,9 @@ def memoire(host) -> dict:
 
 
 def _objets(host, ns: str, sorte: str) -> list[dict]:
-    res = host.run(f"{ADMIN} -n {ns} get {sorte} -o json")
+    # Sans --show-managed-fields, kubectl retire les managedFields de sa sortie,
+    # et l'exigence 4 ne verrait jamais un apply côté serveur.
+    res = host.run(f"{ADMIN} -n {ns} get {sorte} -o json --show-managed-fields")
     return json.loads(res.stdout).get("items", []) if res.rc == 0 and res.stdout.strip() else []
 
 
@@ -168,17 +171,31 @@ def test_les_objets_sont_appliques_de_facon_declarative(host):
 def test_la_production_est_montee_et_le_diff_l_a_montre(host, dossier):
     prod = _image(_deploiement(host, VARIANTES["production"][0]))
     recette = _image(_deploiement(host, VARIANTES["recette"][0]))
+    # La version se lit aussi dans les fichiers : une image montée à la main
+    # (kubectl set image) passerait ce check, puis disparaîtrait au suivant,
+    # quand livrer.sh reconstruit la production depuis ~/annuaire/production.
+    fichiers_prod = host.run(f"kubectl kustomize {dossier}/production").stdout
+    fichiers_recette = host.run(f"kubectl kustomize {dossier}/recette").stdout
+    dans_fichiers = NOUVELLE in fichiers_prod and ANCIENNE in fichiers_recette
     diff = host.run(f"cat {dossier}/diff-production.txt").stdout
     lignes = diff.splitlines()
-    montre = any(ligne.startswith("-") and "1.30.5" in ligne for ligne in lignes) and \
+    # kubectl diff compare deux dossiers, LIVE et MERGED, et nomme l'objet dans
+    # ses en-têtes : deux lignes d'image recopiées à la main ne suffisent pas.
+    sortie_de_kubectl = any("/LIVE-" in ligne and "Deployment.annuaire-production." in ligne for ligne in lignes) \
+        and any("/MERGED-" in ligne for ligne in lignes)
+    montre = sortie_de_kubectl and \
+        any(ligne.startswith("-") and "1.30.5" in ligne for ligne in lignes) and \
         any(ligne.startswith("+") and "1.31.2" in ligne for ligne in lignes)
-    assert prod == NOUVELLE and recette == ANCIENNE and montre, message(
-        en=f"Production runs {prod or '?'}, acceptance {recette or '?'}, and ~/annuaire/diff-production.txt "
+    assert prod == NOUVELLE and recette == ANCIENNE and dans_fichiers and montre, message(
+        en=f"Production runs {prod or '?'}, acceptance {recette or '?'}, the files of ~/annuaire "
+        f"{'carry' if dans_fichiers else 'do not carry'} these versions, and ~/annuaire/diff-production.txt "
         f"{'shows' if montre else 'does not show'} the image change. Expected production on {NOUVELLE}, "
-        "acceptance still on 1.30.5, and the output of kubectl diff saved BEFORE the change was applied.",
-        fr=f"La production tourne en {prod or '?'}, la recette en {recette or '?'}, et "
-        f"~/annuaire/diff-production.txt {'montre' if montre else 'ne montre pas'} le changement d'image. "
-        f"Attendu la production en {NOUVELLE}, la recette toujours en 1.30.5, et la sortie de kubectl diff "
+        "acceptance still on 1.30.5, both written in their variant, and the output of kubectl diff saved "
+        "BEFORE the change was applied.",
+        fr=f"La production tourne en {prod or '?'}, la recette en {recette or '?'}, les fichiers de ~/annuaire "
+        f"{'portent' if dans_fichiers else 'ne portent pas'} ces versions, et ~/annuaire/diff-production.txt "
+        f"{'montre' if montre else 'ne montre pas'} le changement d'image. Attendu la production en {NOUVELLE}, "
+        "la recette toujours en 1.30.5, chacune écrite dans sa variante, et la sortie de kubectl diff "
         "enregistrée AVANT d'appliquer le changement.",
     )
 
@@ -186,6 +203,26 @@ def test_la_production_est_montee_et_le_diff_l_a_montre(host, dossier):
 # ----------------------------------------------------------------------
 # 6. La livraison attend la disponibilité avant de rendre la main. BLOQUANT.
 # ----------------------------------------------------------------------
+def _remettre(host, d: dict) -> None:
+    """Recrée le Deployment `d` tel qu'il était, si le script ne l'a pas fait.
+
+    Sans cela, un script en échec laisse la production sans Deployment, et le
+    check suivant compte cinq exigences non satisfaites pour une seule cause.
+    L'exigence 4 doit voir au check suivant ce qu'elle voyait avant celui-ci :
+    les annotations (donc last-applied) sont gardées, et un objet posé par un
+    apply côté serveur est remis de la même façon, sous le même gestionnaire,
+    puisque le serveur réécrit les managedFields d'une création.
+    """
+    meta = {k: v for k, v in (d.get("metadata") or {}).items()
+            if k in ("name", "namespace", "labels", "annotations")}
+    objet = {"apiVersion": "apps/v1", "kind": "Deployment", "metadata": meta, "spec": d.get("spec") or {}}
+    appliques = [m.get("manager") for m in (d.get("metadata") or {}).get("managedFields") or []
+                 if m.get("operation") == "Apply" and m.get("manager")]
+    geste = f"apply --server-side --field-manager={shlex.quote(appliques[0])}" if appliques else "create"
+    host.run(f"echo {shlex.quote(json.dumps(objet))} | {ADMIN} {geste} -f -")
+    host.run(f"{ADMIN} -n {meta['namespace']} rollout status deployment/{meta['name']} --timeout=180s")
+
+
 def test_la_livraison_attend_la_disponibilite(host, dossier):
     script = f"{dossier}/livrer.sh"
     assert host.file(script).exists, message(
@@ -193,15 +230,20 @@ def test_la_livraison_attend_la_disponibilite(host, dossier):
         fr=f"Aucun script de livraison en {script}.",
     )
     ns, replicas = VARIANTES["production"]
-    host.run(f"{ADMIN} delete namespace {ns} --wait=true --timeout=180s")
+    avant = _deploiement(host, ns)
+    if avant:
+        nom = avant["metadata"]["name"]
+        host.run(f"{ADMIN} -n {ns} delete deployment {nom} --wait=true --timeout=180s")
     res = host.run(f"cd {dossier} && timeout 300 bash {script} production < /dev/null")
     d = _deploiement(host, ns)
+    if avant and not d:
+        _remettre(host, avant)
     dispo = (d.get("status") or {}).get("availableReplicas", 0)
     assert res.rc == 0 and dispo == replicas, message(
-        en=f"After `livrer.sh production` on an empty cluster, the script exits with {res.rc} and production has "
-        f"{dispo} available copy(ies) out of {replicas}. The script must not hand back before production is "
-        f"available. Its output: {(res.stdout + res.stderr).strip()[-200:]}",
-        fr=f"Après `livrer.sh production` sur un cluster vide, le script sort en {res.rc} et la production "
-        f"compte {dispo} exemplaire(s) disponible(s) sur {replicas}. Le script ne doit pas rendre la main avant "
-        f"que la production soit disponible. Sa sortie : {(res.stdout + res.stderr).strip()[-200:]}",
+        en=f"After the production Deployment is deleted, `livrer.sh production` exits with {res.rc} and "
+        f"production has {dispo} available copy(ies) out of {replicas}. The script must not hand back before "
+        f"production is available. Its output: {(res.stdout + res.stderr).strip()[-200:]}",
+        fr=f"Une fois le Deployment de production supprimé, `livrer.sh production` sort en {res.rc} et la "
+        f"production compte {dispo} exemplaire(s) disponible(s) sur {replicas}. Le script ne doit pas rendre "
+        f"la main avant que la production soit disponible. Sa sortie : {(res.stdout + res.stderr).strip()[-200:]}",
     )
