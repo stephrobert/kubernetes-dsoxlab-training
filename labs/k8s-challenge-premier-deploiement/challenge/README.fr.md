@@ -29,9 +29,9 @@ nginx:1.30@sha256:9bf97bd7714f5e24c1ccd545ecb9eb5435cb6d109c97cebb15e7e455e0239e
 4. La vitrine **répond** en HTTP sur `http://vitrine.vitrine` depuis un Pod du
    cluster. *Exigence bloquante.*
 
-5. Un fichier **`~/boutique/cause-stock.txt`** qui nomme la raison pour
-   laquelle `stock` ne démarre pas et l'image fautive, **écrit avant toute
-   réparation**.
+5. Un fichier **`~/boutique/cause-stock.txt`** qui nomme la raison d'attente
+   que `kubectl` affiche pour le Pod de `stock`, mot pour mot, et l'image
+   fautive, **écrit avant toute réparation**.
 
 6. `stock` tourne sur l'image de référence, **corrigée dans
    `~/boutique/stock.yaml`** et appliquée depuis ce fichier.
