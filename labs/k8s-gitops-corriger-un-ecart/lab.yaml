@@ -1,0 +1,75 @@
+# Lab guidé de la page « GitOps : principes, ArgoCD vs Flux et mise en œuvre »
+# (commande de la vidéo GitOps, 2027-01-02). Il refait les gestes de la vidéo :
+# lire l'état voulu et l'état réel, changer par Git, voir une modification faite
+# à la main rester tant que selfHeal est éteint, l'allumer, annuler par
+# git revert, puis voir un fichier retiré du dépôt rester jusqu'à prune.
+#
+# Cluster kind « lab », Argo CD v3.5.5 (chart 10.10.5), dépôt Git servi en SSH
+# par la VM. Le cours travaille sur l'application reservation ; le challenge sur
+# l'application ciel, qui part avec trois écarts que l'énoncé ne nomme pas.
+id: k8s-gitops-corriger-un-ecart
+title: "Fix a gap between Git and production with Argo CD"
+level: application-deployment
+section: ckad
+difficulty: beginner
+description: |
+  The ciel application of the planetarium no longer matches its Git
+  repository. Bring it back to 4 copies written in Git, with Argo CD applying
+  commits and correcting manual changes by itself, nothing left in the cluster
+  that the repository no longer holds, and Argo CD on the last commit.
+skills:
+  - gitops
+  - argocd
+  - argocd-self-heal
+  - argocd-prune
+  - git-revert
+distros:
+  - debian13
+doc_url: https://www.stephane-robert.info/en/docs/devsecops/delivery/gitops/
+lab_type: lab
+estimated_time: 45m
+certification_tags:
+  - ckad
+
+runtime:
+  type: vm
+  targets:
+    - name: kind
+      host: k8s-kind.lab
+  default: kind
+
+validation:
+  functional: true
+  persistence_after_reboot: false
+
+criteria:
+  - id: nombre-dans-git
+    label: "The repository asks for 4 copies of ciel"
+    tests:
+      - test_le_depot_demande_quatre_exemplaires
+    lessons:
+      - https://www.stephane-robert.info/en/docs/devsecops/delivery/gitops/
+  - id: production-conforme
+    label: "ciel runs 4 ready copies and Argo CD reports it Synced"
+    tests:
+      - test_la_production_est_conforme_au_depot
+    lessons:
+      - https://www.stephane-robert.info/en/docs/devsecops/delivery/gitops/
+  - id: correction-active
+    label: "Argo CD syncs ciel automatically and corrects manual changes (selfHeal)"
+    tests:
+      - test_la_correction_des_ecarts_est_active
+    lessons:
+      - https://www.stephane-robert.info/en/docs/devsecops/delivery/gitops/
+  - id: objet-retire
+    label: "The announcement removed from Git is gone from the cluster"
+    tests:
+      - test_l_annonce_retiree_du_depot_a_disparu
+    lessons:
+      - https://www.stephane-robert.info/en/docs/devsecops/delivery/gitops/
+  - id: meme-commit
+    label: "Argo CD last applied the commit at the head of the repository"
+    tests:
+      - test_argo_cd_a_applique_le_dernier_commit
+    lessons:
+      - https://www.stephane-robert.info/en/docs/devsecops/delivery/gitops/

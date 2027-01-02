@@ -117,6 +117,6 @@ def test_camille_ne_peut_rien_de_plus(host):
         "poser la question.",
     )
     assert not accordes, message(
-        en=f"camille can do more than read the Pods of {NS}: {accordes}.",
-        fr=f"camille peut plus que lire les Pods d'{NS} : {accordes}.",
+        en=f"camille can do more than read {NS}: {accordes}.",
+        fr=f"camille peut plus que lire {NS} : {accordes}.",
     )

@@ -25,8 +25,9 @@ Vous êtes maintenant connecté à `k8s-cp.lab`, le nœud qui pilote le cluster
 kubeadm (le control plane). Votre kubectl le vise déjà. Les certificats sont
 lisibles par root seulement : les commandes utilisent `sudo`.
 
-Les sorties montrées dans ce cours ont été relevées sur cette machine le
-21 novembre 2026, avec Kubernetes v1.37.2.
+Les sorties montrées dans ce cours viennent de Kubernetes v1.37.2. Vos dates
+et vos numéros de série seront différents : comparez-les entre eux, pas avec
+ceux du cours.
 
 ## 🏷️ Exercice 1 : les noms que couvre l'API server
 
@@ -141,7 +142,9 @@ notAfter=Nov 21 04:25:40 2027 GMT
 /tmp/essai-pki/apiserver.crt: OK
 ```
 
-Nouveau numéro de série, nouvelle date de fin, un an plus tard. L'empreinte
+Nouveau numéro de série, et nouvelle date de fin : un an après le
+renouvellement, et non un an après l'ancienne date de fin. Le 19 novembre est
+devenu le 21 novembre, jour du renouvellement un an plus tard. L'empreinte
 de la clé publique a changé aussi : kubeadm 1.37 a fabriqué une nouvelle clé.
 L'autorité, elle, n'a pas changé : la vérification répond `OK`. Les clients
 qui font confiance à la CA continuent donc de faire confiance au nouveau

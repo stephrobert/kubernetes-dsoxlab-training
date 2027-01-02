@@ -14,7 +14,9 @@ demande que les images de production soient référencées de façon **immuable*
 ## Ce que vous devez obtenir
 
 1. Le Deployment `pinned-app` référence son image par son **digest**, sous la
-   forme `nginx@sha256:...`, et non plus par un tag.
+   forme `nginx@sha256:...`, et non plus par un tag seul. Vous pouvez garder
+   le tag devant le digest (`nginx:1.27-alpine@sha256:...`) : Kubernetes
+   l'ignore alors, et les deux formes sont acceptées.
 
 2. Le digest déclaré est **celui de l'image réellement exécutée**. Un digest
    de la bonne forme mais copié d'ailleurs ne vaut rien : c'est précisément ce

@@ -2,8 +2,9 @@
 
 ## The situation
 
-**camille** joins the web team. She must be able to **read the Pods** of the
-**`equipe-web`** namespace, and nothing else. Kubernetes has no "user" object:
+**camille** joins the web team. She must be able to **read what runs** in
+the **`equipe-web`** namespace, starting with the Pods, without changing
+anything. Kubernetes has no "user" object:
 a person authenticates with a certificate the cluster signed, and the API
 recognizes them by the certificate's **CN**.
 
@@ -22,8 +23,9 @@ directory is empty.
 2. **`~/acces/camille.kubeconfig`** carries the **certificate the API issued**
    for that request and camille's key; the API recognizes **camille** in it.
 3. With that kubeconfig, camille **reads the Pods** of `equipe-web`.
-4. And **nothing more**: no change, no reading Secrets, no looking at another
-   namespace or at the nodes.
+4. And **nothing more than reading**: no change, no reading Secrets, no
+   looking at another namespace or at the nodes. The read-only role that
+   Kubernetes ships is enough, there is no need to write one.
 
 ## Useful bearings
 

@@ -2,8 +2,9 @@
 
 ## La situation
 
-**camille** rejoint l'équipe web. Elle doit pouvoir **lire les Pods** du
-namespace **`equipe-web`**, et rien d'autre. Kubernetes n'a pas d'objet
+**camille** rejoint l'équipe web. Elle doit pouvoir **lire ce qui tourne**
+dans le namespace **`equipe-web`**, à commencer par les Pods, sans rien y
+modifier. Kubernetes n'a pas d'objet
 « utilisateur » : un humain s'authentifie par un certificat que le cluster a
 signé, et l'API le reconnaît au **CN** de ce certificat.
 
@@ -23,8 +24,9 @@ Vous êtes sur **`k8s-cp.lab`**, avec `kubectl` configuré. Le répertoire
    délivré** pour cette demande et la clé de camille ; l'API y reconnaît
    **camille**.
 3. Avec ce kubeconfig, camille **lit les Pods** d'`equipe-web`.
-4. Et **rien de plus** : ni modifier, ni lire les Secrets, ni regarder un autre
-   namespace ou les nœuds.
+4. Et **rien de plus que de la lecture** : ni modifier, ni lire les Secrets,
+   ni regarder un autre namespace ou les nœuds. Le rôle de lecture fourni par
+   Kubernetes convient, inutile d'en écrire un.
 
 ## Les repères utiles
 

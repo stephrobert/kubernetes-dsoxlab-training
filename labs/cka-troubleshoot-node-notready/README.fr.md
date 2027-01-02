@@ -100,9 +100,12 @@ taint node.kubernetes.io/unreachable:NoExecute
 
 Toutes les conditions venant du kubelet passent à `Unknown` : personne ne
 répond plus pour elles. Le contrôleur pose deux taints `unreachable`.
-`NoSchedule` bloque les nouveaux Pods. `NoExecute` expulse les Pods du nœud :
-chaque Pod reçoit d'office une tolérance de 300 secondes pour cette taint, il
-est donc expulsé au bout de 5 minutes d'absence.
+`NoSchedule` bloque les nouveaux Pods. `NoExecute` expulse les Pods du nœud.
+Un Pod ordinaire reçoit d'office une tolérance de 300 secondes pour cette
+taint : il est donc expulsé au bout de 5 minutes d'absence. Les Pods d'un
+DaemonSet font exception : leur tolérance n'a pas de durée
+(`tolerationSeconds` absent), ils restent sur le nœud. C'est le cas de
+`kube-proxy`.
 
 ## 🔊 Exercice 3 : l'agent repart, le nœud revient
 

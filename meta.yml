@@ -453,6 +453,9 @@ sections:
       - ckad-helm-install-upgrade
       - k8s-surcharger-les-values-d-un-chart-helm
       - k8s-gerer-les-images
+      # Lab guidé de la page GitOps (vidéo GitOps, commande du 2027-01-02) :
+      # changer par Git, selfHeal, git revert et prune, sur Argo CD v3.5.5.
+      - k8s-gitops-corriger-un-ecart
       # Le challenge du module « Empaqueter et livrer » (niveau 2), commandé le
       # 2026-11-21 : image construite et épinglée par digest, release Helm depuis
       # un fichier de values, mise à jour puis retour, et Argo CD synchronisé.

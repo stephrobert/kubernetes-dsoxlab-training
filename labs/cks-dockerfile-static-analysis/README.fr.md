@@ -21,22 +21,38 @@ dsoxlab run cks-dockerfile-static-analysis
 ```
 
 Vous êtes maintenant connecté à `k8s-cp.lab`, le nœud qui pilote le cluster
-kubeadm (le control plane). `trivy` y est installé.
-
-Les sorties montrées dans ce cours ont été relevées sur cette machine le
-22 novembre 2026, avec trivy 0.74.0.
-
-Écrivez une recette Python et un manifeste de Pod privilégié dans un dossier
-d'essai :
+kubeadm (le control plane). `trivy` y est installé. Vérifiez sa version :
 
 ```bash
-mkdir -p ~/essai-recette; cat > ~/essai-recette/Dockerfile <<'DF'
+trivy --version
+```
+
+```text
+Version: 0.74.0
+```
+
+Les sorties de ce cours viennent de cette version.
+
+Créez le dossier d'essai :
+
+```bash
+mkdir -p ~/essai-recette
+```
+
+Ouvrez le Dockerfile avec un éditeur, par exemple `nano ~/essai-recette/Dockerfile`,
+et écrivez cette recette :
+
+```dockerfile
 FROM python:3.13
 RUN pip install flask
 COPY app.py /app.py
 CMD python /app.py
-DF
-cat > ~/essai-recette/pod.yaml <<'YAML'
+```
+
+Enregistrez, puis ouvrez de la même façon `~/essai-recette/pod.yaml` et
+écrivez ce manifeste de Pod privilégié :
+
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
@@ -47,12 +63,6 @@ spec:
       image: python:3.13
       securityContext:
         privileged: true
-YAML
-trivy --version | head -1
-```
-
-```text
-Version: 0.74.0
 ```
 
 ## 📄 Exercice 1 : la même analyse, sur un manifeste Kubernetes
@@ -62,25 +72,38 @@ manifestes Kubernetes, et les analyse avec ses propres règles. Lancez-le sur
 le dossier :
 
 ```bash
-trivy config --quiet ~/essai-recette 2>/dev/null | grep -E '^(Dockerfile|pod.yaml)|Failures|^[A-Z]+:|KSV-|DS-' | head -14
+trivy config --quiet ~/essai-recette
 ```
 
+La sortie est longue. Elle commence par un tableau de synthèse, puis détaille
+chaque fichier. Voici son début :
+
 ```text
+Report Summary
+
+┌────────────┬────────────┬───────────────────┐
+│   Target   │    Type    │ Misconfigurations │
+├────────────┼────────────┼───────────────────┤
+│ Dockerfile │ dockerfile │         2         │
+├────────────┼────────────┼───────────────────┤
+│ pod.yaml   │ kubernetes │        17         │
+└────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
 Dockerfile (dockerfile)
+=======================
+Tests: 27 (SUCCESSES: 25, FAILURES: 2)
 Failures: 2 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 1, CRITICAL: 0)
+
 DS-0002 (HIGH): Specify at least 1 USER command in Dockerfile with non-root user as argument
-DS-0026 (LOW): Add HEALTHCHECK instruction in your Dockerfile
-pod.yaml (kubernetes)
-Failures: 17 (UNKNOWN: 0, LOW: 11, MEDIUM: 3, HIGH: 3, CRITICAL: 0)
-KSV-0001 (MEDIUM): Container 'app' of Pod 'recette' should set 'securityContext.allowPrivilegeEscalation' to false
-KSV-0003 (LOW): Container 'app' of Pod 'recette' should add 'ALL' to 'securityContext.capabilities.drop'
-KSV-0004 (LOW): Container 'app' of 'pod' 'recette' in 'default' namespace should set securityContext.capabilities.drop
-KSV-0011 (LOW): Container 'app' of Pod 'recette' should set 'resources.limits.cpu'
-KSV-0012 (MEDIUM): Container 'app' of Pod 'recette' should set 'securityContext.runAsNonRoot' to true
-KSV-0014 (HIGH): Container 'app' of Pod 'recette' should set 'securityContext.readOnlyRootFilesystem' to true
-KSV-0015 (LOW): Container 'app' of Pod 'recette' should set 'resources.requests.cpu'
-KSV-0016 (LOW): Container 'app' of Pod 'recette' should set 'resources.requests.memory'
 ```
+
+Faites défiler jusqu'à la partie `pod.yaml (kubernetes)`. Elle annonce
+`Failures: 17 (UNKNOWN: 0, LOW: 11, MEDIUM: 3, HIGH: 3, CRITICAL: 0)`, puis
+chaque constat avec les lignes du manifeste qu'il vise.
 
 Deux fichiers, deux familles de constats. Ceux du Dockerfile commencent par
 `DS-`, ceux du manifeste par `KSV-`. Le Pod en cumule 17 : pas d'utilisateur
@@ -92,34 +115,57 @@ couvre ainsi la recette de l'image et la façon dont elle sera lancée.
 17 constats d'un coup noient l'essentiel. `--severity` filtre par gravité :
 
 ```bash
-trivy config --quiet --severity HIGH,CRITICAL ~/essai-recette 2>/dev/null | grep -E 'Failures|KSV-|DS-' | head -8
+trivy config --quiet --severity HIGH,CRITICAL ~/essai-recette
 ```
 
+Dans la sortie, relevez les lignes de constats :
+
 ```text
-Failures: 1 (HIGH: 1, CRITICAL: 0)
 DS-0002 (HIGH): Specify at least 1 USER command in Dockerfile with non-root user as argument
-Failures: 3 (HIGH: 3, CRITICAL: 0)
 KSV-0014 (HIGH): Container 'app' of Pod 'recette' should set 'securityContext.readOnlyRootFilesystem' to true
 KSV-0017 (HIGH): Container 'app' of Pod 'recette' should set 'securityContext.privileged' to false
 KSV-0118 (HIGH): pod recette in default namespace is using the default security context, which allows root privileges
 ```
 
 Il reste un constat élevé sur le Dockerfile (aucun `USER` non root) et trois
-sur le manifeste, dont le conteneur privilégié. C'est par eux qu'on commence.
+sur le manifeste, dont le conteneur privilégié. Le tableau de synthèse le dit
+aussi : 1 pour le Dockerfile, 3 pour `pod.yaml`. C'est par eux qu'on commence.
+Notez l'identifiant du constat du Dockerfile, `DS-0002` : il resservira à
+l'exercice 4.
 
 ## 🚦 Exercice 3 : faire échouer une chaîne d'intégration
 
 Par défaut, `trivy config` sort en 0 même quand il trouve des constats : il
 informe, il ne bloque rien. `--exit-code 1` le fait sortir en 1 dès qu'un
-constat du niveau demandé reste. Comparez deux seuils :
+constat du niveau demandé reste. Essayez d'abord le seuil « critique » :
 
 ```bash
-trivy config --quiet --severity CRITICAL --exit-code 1 ~/essai-recette >/dev/null 2>&1; echo "critiques : code $?"; trivy config --quiet --severity HIGH --exit-code 1 ~/essai-recette >/dev/null 2>&1; echo "élevés : code $?"
+trivy config --quiet --severity CRITICAL --exit-code 1 ~/essai-recette
+```
+
+Le tableau de synthèse affiche 0 pour les deux fichiers. Lisez le code de
+sortie de la commande :
+
+```bash
+echo $?
 ```
 
 ```text
-critiques : code 0
-élevés : code 1
+0
+```
+
+Recommencez avec le seuil « élevé » :
+
+```bash
+trivy config --quiet --severity HIGH --exit-code 1 ~/essai-recette
+```
+
+```bash
+echo $?
+```
+
+```text
+1
 ```
 
 Aucun constat critique, donc code 0. Au moins un constat élevé, donc code 1 :
@@ -130,23 +176,48 @@ choisit par équipe, et il se relève au fur et à mesure des corrections.
 
 Un constat qu'on accepte se note dans un fichier `.trivyignore`, un
 identifiant par ligne, plutôt que de baisser le seuil pour tout le monde.
-Écartez le premier constat trouvé, puis relancez l'analyse depuis le dossier :
+Écartez `DS-0002`, relevé à l'exercice 2. Placez-vous dans le dossier :
 
 ```bash
-ID=$(trivy config --quiet -f json ~/essai-recette 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(sorted({m["ID"] for r in d.get("Results",[]) for m in r.get("Misconfigurations") or []})[0])'); echo "constat ignoré : $ID"; echo "$ID" > ~/essai-recette/.trivyignore; cd ~/essai-recette && trivy config --quiet . 2>/dev/null | grep -c "$ID"; echo "(occurrences restantes de $ID)"
+cd ~/essai-recette
+```
+
+Ouvrez `.trivyignore` avec votre éditeur (`nano .trivyignore`) et écrivez-y
+une seule ligne :
+
+```text
+DS-0002
+```
+
+Relancez l'analyse sur le dossier courant :
+
+```bash
+trivy config --quiet --severity HIGH,CRITICAL .
 ```
 
 ```text
-constat ignoré : DS-0002
-0
-(occurrences restantes de DS-0002)
+┌────────────┬────────────┬───────────────────┐
+│   Target   │    Type    │ Misconfigurations │
+├────────────┼────────────┼───────────────────┤
+│ Dockerfile │ dockerfile │         0         │
+├────────────┼────────────┼───────────────────┤
+│ pod.yaml   │ kubernetes │         3         │
+└────────────┴────────────┴───────────────────┘
 ```
 
-`DS-0002` n'apparaît plus. Attention : trivy lit `.trivyignore` dans le
-**répertoire courant**, pas dans le dossier analysé, d'où le `cd`. Le fichier
-reste dans le dépôt, à côté du Dockerfile : quiconque le relit voit ce qui a
-été écarté. Écarter un constat n'est pas le corriger, et ce n'est pas ce que
-le challenge demande.
+Le Dockerfile passe à 0 : `DS-0002` n'apparaît plus. Attention, trivy lit
+`.trivyignore` dans le **répertoire courant**, pas dans le dossier analysé.
+Revenez dans votre dossier personnel et relancez la même analyse :
+
+```bash
+cd ~
+trivy config --quiet --severity HIGH,CRITICAL ~/essai-recette
+```
+
+Le tableau affiche de nouveau 1 pour le Dockerfile, et `DS-0002` revient.
+Le fichier reste dans le dépôt, à côté du Dockerfile : quiconque le relit voit
+ce qui a été écarté. Écarter un constat n'est pas le corriger, et ce n'est pas
+ce que le challenge demande.
 
 ## 🧹 Nettoyage
 
@@ -156,9 +227,7 @@ Supprimez le dossier d'essai :
 rm -rf ~/essai-recette
 ```
 
-```text
-
-```
+La commande n'affiche rien.
 
 Quittez ensuite la machine et remettez le lab à zéro. `dsoxlab reset` rejoue
 le nettoyage puis la préparation du lab : vous retrouvez exactement l'état de

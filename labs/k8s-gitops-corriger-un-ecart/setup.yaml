@@ -1,0 +1,62 @@
+---
+# Joué par `dsoxlab run` : le socle kind « lab », Helm, Argo CD, puis le dépôt
+# du planétarium et ses deux Applications (fixtures/prepare.sh).
+- name: Préparer le lab k8s-gitops-corriger-un-ecart
+  hosts: lab_target
+  become: true
+  tasks:
+    - name: Installer le socle kind
+      ansible.builtin.include_tasks: ../../shared/kind-cluster.yml
+      vars:
+        kind_cluster_name: lab
+
+    - name: Poser Helm 4.3.2 avec mise
+      ansible.builtin.include_tasks: ../../shared/outil-par-mise.yml
+      vars:
+        outil_nom: helm
+        outil_version: "4.3.2"
+        outil_verification: version --short
+
+    # Même installation que k8s-challenge-livrer-avec-helm-et-gitops : les clés
+    # d'hôte de la VM, vues du réseau kind (172.18.0.1), passent par les values
+    # du chart, et --force-conflicts reprend la main sur une configuration
+    # retouchée. Argo CD relit le dépôt toutes les 120 s (valeur par défaut).
+    - name: Installer Argo CD (chart 10.10.5, Argo CD v3.5.5), sans Dex, notifications ni ApplicationSet
+      ansible.builtin.shell: |
+        set -euo pipefail
+        install -d -m 0700 /root/.lab-argocd
+        ssh-keyscan -T 5 172.18.0.1 2> /dev/null | sort > /root/.lab-argocd/hotes-connus.neuf
+        test -s /root/.lab-argocd/hotes-connus.neuf
+        # Rejouer helm upgrade à chaque run ajoute une révision (un Secret
+        # sh.helm.release.v1.argocd.vN) que clean ne retire pas : on ne
+        # réinstalle que si la version du chart ou les clés SSH du dépôt changent.
+        if helm status argocd -n argocd -o json 2> /dev/null | grep -q '"status":"deployed"' \
+          && helm list -n argocd --filter '^argocd$' -o json | grep -q '"chart":"argo-cd-10.10.5"' \
+          && cmp -s /root/.lab-argocd/hotes-connus.neuf /root/.lab-argocd/hotes-connus; then
+          rm -f /root/.lab-argocd/hotes-connus.neuf
+          echo "ARGOCD_DEJA_EN_PLACE"
+          exit 0
+        fi
+        mv /root/.lab-argocd/hotes-connus.neuf /root/.lab-argocd/hotes-connus
+        helm repo add argo https://argoproj.github.io/argo-helm --force-update
+        helm repo update argo
+        helm upgrade --install argocd argo/argo-cd --version 10.10.5 \
+          --namespace argocd --create-namespace --force-conflicts \
+          --set dex.enabled=false --set notifications.enabled=false \
+          --set applicationSet.replicas=0 \
+          --set-file configs.ssh.extraHosts=/root/.lab-argocd/hotes-connus \
+          --wait --timeout 10m
+      args:
+        executable: /bin/bash
+      environment:
+        KUBECONFIG: /etc/kind/lab.kubeconfig
+      register: installation_argocd
+      changed_when: "'ARGOCD_DEJA_EN_PLACE' not in installation_argocd.stdout"
+
+    - name: Poser le dépôt du planétarium et ses deux Applications
+      ansible.builtin.script: fixtures/prepare.sh
+      args:
+        executable: /bin/bash
+      environment:
+        KUBECONFIG: /etc/kind/lab.kubeconfig
+        LAB_USER: "{{ ansible_user | default('ansible') }}"
