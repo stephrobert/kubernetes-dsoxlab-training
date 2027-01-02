@@ -1951,19 +1951,19 @@
    "total": 4
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 695,
+  "date": "2027-01-02",
+  "duree_s": 730,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 14 objets hors kube-system",
    "avant le travail : 0/4",
    "après la solution : 4/4",
    "après clean et run : 0/4",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-cka-troubleshoot-node-notready.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -3785,19 +3785,19 @@
    "total": 5
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-26",
-  "duree_s": 126,
+  "date": "2027-01-02",
+  "duree_s": 169,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 176 objets hors kube-system",
+   "cluster photographié, v1.37.4, 14 objets hors kube-system",
    "avant le travail : 0/5",
    "après la solution : 5/5",
    "après clean et run : 0/5",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-cks-dockerfile-static-analysis.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -4033,19 +4033,19 @@
    "total": 3
   },
   "cible": "k8s-cp.lab",
-  "date": "2026-11-13",
-  "duree_s": 135,
+  "date": "2027-01-02",
+  "duree_s": 178,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.2, 12 objets hors kube-system",
+   "cluster photographié, v1.37.4, 14 objets hors kube-system",
    "avant le travail : 0/3",
    "après la solution : 3/3",
    "après clean et run : 0/3",
    "cluster rendu intact"
   ],
   "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-cks-image-pinned-digest.log",
-  "kubernetes": "v1.37.2",
+  "kubernetes": "v1.37.4",
   "raisons": [],
   "rejeu": {
    "echecs": [
@@ -5014,12 +5014,12 @@
    "total": 4
   },
   "cible": "k8s-kind.lab",
-  "date": "2026-11-20",
-  "duree_s": 117,
+  "date": "2027-01-02",
+  "duree_s": 119,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.0, 102 objets hors kube-system",
+   "cluster photographié, v1.37.0, 89 objets hors kube-system",
    "avant le travail : 0/4",
    "après la solution : 4/4",
    "après clean et run : 0/4",
@@ -8272,6 +8272,63 @@
   },
   "verdict": "VALIDE"
  },
+ "k8s-gitops-corriger-un-ecart": {
+  "apres": {
+   "echecs": [],
+   "passed": 5,
+   "recorded": true,
+   "score": 100,
+   "skipped": 0,
+   "status": "passed",
+   "total": 5
+  },
+  "avant": {
+   "echecs": [
+    "test_argo_cd_a_applique_le_dernier_commit",
+    "test_l_annonce_retiree_du_depot_a_disparu",
+    "test_la_correction_des_ecarts_est_active",
+    "test_la_production_est_conforme_au_depot",
+    "test_le_depot_demande_quatre_exemplaires"
+   ],
+   "passed": 0,
+   "recorded": true,
+   "score": 0,
+   "skipped": 0,
+   "status": "failed",
+   "total": 5
+  },
+  "cible": "k8s-kind.lab",
+  "date": "2027-01-02",
+  "duree_s": 264,
+  "ecarts": [],
+  "etapes": [
+   "socle amorcé, le lab a été joué puis nettoyé une fois",
+   "cluster photographié, v1.37.0, 69 objets hors kube-system",
+   "avant le travail : 0/5",
+   "après la solution : 5/5",
+   "après clean et run : 0/5",
+   "cluster rendu intact"
+  ],
+  "journal": "/home/bob/.cache/dsoxlab/kubernetes-dsoxlab-training/validation-k8s-gitops-corriger-un-ecart.log",
+  "kubernetes": "v1.37.0",
+  "raisons": [],
+  "rejeu": {
+   "echecs": [
+    "test_argo_cd_a_applique_le_dernier_commit",
+    "test_l_annonce_retiree_du_depot_a_disparu",
+    "test_la_correction_des_ecarts_est_active",
+    "test_la_production_est_conforme_au_depot",
+    "test_le_depot_demande_quatre_exemplaires"
+   ],
+   "passed": 0,
+   "recorded": true,
+   "score": 0,
+   "skipped": 0,
+   "status": "failed",
+   "total": 5
+  },
+  "verdict": "VALIDE"
+ },
  "k8s-imposer-des-regles-avec-gatekeeper": {
   "apres": {
    "echecs": [],
@@ -8631,12 +8688,12 @@
    "total": 4
   },
   "cible": "k8s-kind.lab",
-  "date": "2026-12-19",
-  "duree_s": 223,
+  "date": "2027-01-02",
+  "duree_s": 227,
   "ecarts": [],
   "etapes": [
    "socle amorcé, le lab a été joué puis nettoyé une fois",
-   "cluster photographié, v1.37.0, 20 objets hors kube-system",
+   "cluster photographié, v1.37.0, 89 objets hors kube-system",
    "avant le travail : 0/4",
    "après la solution : 4/4",
    "après clean et run : 0/4",
