@@ -156,11 +156,18 @@ def test_la_cause_de_stock_est_consignee_avant_la_reparation(host):
         fr=f"{chemin} est absent ou vide.",
     )
     texte = fichier.content_string
-    assert any(r.lower() in texte.lower() for r in RAISONS) and IMAGE_FAUTIVE in texte, message(
-        en=f"cause-stock.txt must name the waiting reason read in kubectl describe "
-           f"and the faulty image {IMAGE_FAUTIVE}.",
-        fr=f"cause-stock.txt doit nommer la raison d'attente lue dans kubectl describe "
-           f"et l'image fautive {IMAGE_FAUTIVE}.",
+    # Deux exigences, deux messages : l'apprenant doit savoir laquelle manque.
+    assert any(r.lower() in texte.lower() for r in RAISONS), message(
+        en="cause-stock.txt does not name the waiting reason of the stock Pod: copy "
+           "it word for word as kubectl shows it (the Reason of the container).",
+        fr="cause-stock.txt ne nomme pas la raison d'attente du Pod de stock : "
+           "recopiez-la mot pour mot, telle que kubectl l'affiche (la Reason du conteneur).",
+    )
+    assert IMAGE_FAUTIVE in texte, message(
+        en="cause-stock.txt names the waiting reason, but not the faulty image: write "
+           "the image the stock Pod tries to pull, as kubectl shows it.",
+        fr="cause-stock.txt nomme la raison d'attente, mais pas l'image fautive : "
+           "écrivez l'image que le Pod de stock tente de tirer, telle que kubectl l'affiche.",
     )
     jeux = _json(host, "-n catalogue get replicasets -l app=stock", message(
         en="Cannot read the ReplicaSets of stock.",
