@@ -260,8 +260,10 @@ deployment.apps/panier annotated
 deployment.apps/stock annotated
 ```
 
-`kubectl get` n'affiche pas les annotations. L'option `--list` de
-`kubectl annotate` les affiche pour un objet, une par ligne :
+Le tableau de `kubectl get` n'affiche pas les annotations. On les trouve dans
+`kubectl get -o yaml`, sous `metadata.annotations`, au milieu de tout le reste.
+L'option `--list` de `kubectl annotate` les affiche seules, pour un objet,
+une par ligne :
 
 ```bash
 kubectl annotate deployment panier -n essai-labels --list
@@ -326,11 +328,11 @@ dsoxlab check k8s-labels-et-selecteurs
 ```text title="Extrait de la sortie"
 ╭─ Résultat : k8s-labels-et-selecteurs ─╮
 │  0 / 100 pts                          │
-│  ░░░░░░░░░░░░░░░░░░░░  0/3 tests      │
+│  ░░░░░░░░░░░░░░░░░░░░  0/4 tests      │
 ╰───────────────────────────────────────╯
 ```
 
-0 sur 3 : c'est le résultat attendu. Le challenge vous attend, intact.
+0 sur 4 : c'est le résultat attendu. Le challenge vous attend, intact.
 
 ## 🎯 Le challenge
 
