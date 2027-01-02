@@ -1,0 +1,29 @@
+title: "Corriger un écart entre Git et la production avec Argo CD"
+doc_url: https://www.stephane-robert.info/docs/devops/delivery/gitops/
+description: |
+  L'application ciel du planétarium ne correspond plus à son dépôt Git.
+  Ramenez-la à 4 exemplaires écrits dans Git, avec un Argo CD qui applique les
+  commits et corrige seul les modifications faites à la main, rien dans le
+  cluster que le dépôt ne porte plus, et Argo CD sur le dernier commit.
+
+criteria:
+  - id: nombre-dans-git
+    label: "Le dépôt demande 4 exemplaires de ciel"
+    lessons:
+      - https://www.stephane-robert.info/docs/devops/delivery/gitops/
+  - id: production-conforme
+    label: "ciel tourne en 4 exemplaires prêts et Argo CD la dit Synced"
+    lessons:
+      - https://www.stephane-robert.info/docs/devops/delivery/gitops/
+  - id: correction-active
+    label: "Argo CD synchronise ciel tout seul et corrige les modifications faites à la main (selfHeal)"
+    lessons:
+      - https://www.stephane-robert.info/docs/devops/delivery/gitops/
+  - id: objet-retire
+    label: "L'annonce retirée de Git a disparu du cluster"
+    lessons:
+      - https://www.stephane-robert.info/docs/devops/delivery/gitops/
+  - id: meme-commit
+    label: "Argo CD a appliqué en dernier le commit de tête du dépôt"
+    lessons:
+      - https://www.stephane-robert.info/docs/devops/delivery/gitops/

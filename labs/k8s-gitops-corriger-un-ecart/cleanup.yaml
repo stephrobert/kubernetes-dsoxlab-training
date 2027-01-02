@@ -1,0 +1,58 @@
+---
+# Joué par `dsoxlab clean` : retire les Applications, leurs namespaces, le
+# dépôt du planétarium et ce qu'il a posé chez l'apprenant. Argo CD et le
+# compte git restent s'ils servent encore à un autre lab.
+- name: Nettoyer le lab k8s-gitops-corriger-un-ecart
+  hosts: lab_target
+  become: true
+  environment:
+    KUBECONFIG: /etc/kind/lab.kubeconfig
+  tasks:
+    - name: Retirer les Applications reservation et ciel
+      ansible.builtin.command: >-
+        kubectl -n argocd delete applications.argoproj.io reservation ciel
+        --ignore-not-found --wait=true --timeout=120s
+      changed_when: true
+      failed_when: false
+
+    - name: Supprimer les namespaces des deux applications
+      ansible.builtin.command: kubectl delete namespace reservation ciel --ignore-not-found --wait=true --timeout=300s
+      changed_when: true
+      failed_when: false
+
+    - name: Retirer le Secret de dépôt d'Argo CD
+      ansible.builtin.command: kubectl -n argocd delete secret depot-planetarium --ignore-not-found
+      changed_when: true
+      failed_when: false
+
+    - name: Retirer la clé d'Argo CD de la liste des clés du compte git
+      ansible.builtin.shell: |
+        set -eu
+        f=/srv/git/.ssh/authorized_keys
+        [ -f "$f" ] || exit 0
+        grep -v 'argocd-planetarium$' "$f" > "$f.tmp" || true
+        cat "$f.tmp" > "$f"
+        rm -f "$f.tmp"
+      args:
+        executable: /bin/bash
+      changed_when: true
+
+    - name: Trouver le répertoire de l'apprenant
+      ansible.builtin.command: getent passwd {{ ansible_user | default('ansible') }}
+      register: session
+      changed_when: false
+
+    - name: Retirer le dépôt, les clones, les manifests et la clé d'Argo CD
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /srv/git/planetarium.git
+        - "{{ session.stdout.split(':')[5] }}/planetarium"
+        - "{{ session.stdout.split(':')[5] }}/argocd"
+        - /root/.lab-planetarium
+
+    - name: Retirer l'exception safe.directory du dépôt
+      ansible.builtin.command: git config --system --unset-all safe.directory /srv/git/planetarium.git
+      changed_when: true
+      failed_when: false
