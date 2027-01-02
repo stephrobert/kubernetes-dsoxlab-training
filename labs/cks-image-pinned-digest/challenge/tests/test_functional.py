@@ -89,14 +89,6 @@ def test_l_image_n_est_plus_referencee_par_un_tag(host):
         "Un tag peut être repointé sur une autre image sans qu'aucun manifeste "
         "ne change. La forme attendue est dépôt@sha256:<hexadécimal>.",
     )
-    assert ":1.27-alpine@" not in image, message(
-        en=f"The reference \"{image}\" keeps the tag next to the digest. Kubernetes "
-        "accepts that form and ignores the tag, but it suggests that the "
-        "tag still counts: keep only the digest.",
-        fr=f"La référence « {image} » garde le tag à côté du digest. Kubernetes "
-        "accepte cette forme et ignore le tag, mais elle laisse croire que le "
-        "tag compte encore : ne gardez que le digest.",
-    )
 
 
 # ----------------------------------------------------------------------

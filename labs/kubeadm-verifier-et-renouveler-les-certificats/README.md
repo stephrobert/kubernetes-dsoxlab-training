@@ -24,8 +24,9 @@ You are now connected to `k8s-cp.lab`, the node that runs the kubeadm cluster
 (the control plane). Your kubectl already targets it. The certificates are
 readable by root only: the commands use `sudo`.
 
-The outputs shown in this course were recorded on this machine on 21 November
-2026, with Kubernetes v1.37.2.
+The outputs shown in this course come from Kubernetes v1.37.2. Your dates and
+serial numbers will differ: compare them with each other, not with the
+course.
 
 ## 🏷️ Exercise 1: the names the API server covers
 
@@ -142,7 +143,9 @@ notAfter=Nov 21 04:25:40 2027 GMT
 /tmp/essai-pki/apiserver.crt: OK
 ```
 
-New serial number, new end date, one year later. The public key fingerprint
+New serial number, and a new end date: one year after the renewal, not one
+year after the old end date. 19 November became 21 November, the day of the
+renewal one year on. The public key fingerprint
 changed too: kubeadm 1.37 made a new key. The authority did not change: the
 check answers `OK`. Clients that trust the CA therefore keep trusting the new
 certificate. Finally, check that the real certificate did not move (the last

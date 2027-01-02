@@ -14,7 +14,9 @@ requires production images to be referenced **immutably**.
 ## What you must achieve
 
 1. The `pinned-app` Deployment refers to its image by its **digest**, in the
-   form `nginx@sha256:...`, and no longer by a tag.
+   form `nginx@sha256:...`, and no longer by a tag alone. You may keep the
+   tag in front of the digest (`nginx:1.27-alpine@sha256:...`): Kubernetes
+   then ignores it, and both forms are accepted.
 
 2. The declared digest is **that of the image actually running**. A digest of
    the right shape but copied from elsewhere is worthless: that is exactly
