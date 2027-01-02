@@ -196,19 +196,45 @@
   when: kind_nom not in kind_existants.stdout_lines
   changed_when: true
 
-- name: Exporter le kubeconfig d'administration du cluster
+# Un nœud kind tué (manque de mémoire, code 137) ne redémarre pas seul : kind
+# pose --restart=on-failure:1. Le cluster reste listé par `kind get clusters`,
+# la création est donc sautée, et sans cette reprise l'export échouait.
+- name: Démarrer les nœuds arrêtés du cluster
   ansible.builtin.shell: |
-    set -o pipefail
-    kind get kubeconfig --name {{ kind_nom }} > /etc/kind/{{ kind_nom }}.kubeconfig
-    chmod 0600 /etc/kind/{{ kind_nom }}.kubeconfig
+    set -euo pipefail
+    arretes=$(docker ps -a -q --filter label=io.x-k8s.kind.cluster={{ kind_nom }} --filter status=exited)
+    if [ -n "$arretes" ]; then
+      docker start $arretes
+      echo redemarre
+    fi
   args:
     executable: /bin/bash
+  register: kind_reprise
+  changed_when: "'redemarre' in kind_reprise.stdout"
+  when: kind_nom in kind_existants.stdout_lines
+
+- name: Exporter le kubeconfig d'administration du cluster
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kind get kubeconfig --name {{ kind_nom }} > /etc/kind/{{ kind_nom }}.kubeconfig
+    chmod 0600 /etc/kind/{{ kind_nom }}.kubeconfig
+    test -s /etc/kind/{{ kind_nom }}.kubeconfig
+  args:
+    executable: /bin/bash
+  register: kind_export
+  retries: 12
+  delay: 5
+  until: kind_export.rc == 0
   changed_when: false
 
 - name: Attendre que les nœuds du cluster soient Ready
   ansible.builtin.command: >-
     kubectl --kubeconfig /etc/kind/{{ kind_nom }}.kubeconfig wait
     --for=condition=Ready node --all --timeout=180s
+  register: kind_prets
+  retries: 12
+  delay: 5
+  until: kind_prets.rc == 0
   changed_when: false
 
 - name: Créer le répertoire kube de l'utilisateur du lab

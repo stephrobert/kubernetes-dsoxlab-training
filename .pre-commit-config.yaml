@@ -248,6 +248,13 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: socle-kind-reprise
+        name: le socle kind reprend un nœud arrêté et refuse un kubeconfig vide
+        entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_socle_kind_reprise.py -q
+        language: system
+        pass_filenames: false
+        files: ^(shared/kind-cluster\.yml|tests/test_socle_kind_reprise\.py)$
+
       - id: photo-pods-recrees
         name: un Pod recréé ailleurs n'est pas un écart, un Pod en moins en est un
         entry: uv run --no-project --with pytest --with pyyaml pytest tests/test_photo_pods_recrees.py -q
