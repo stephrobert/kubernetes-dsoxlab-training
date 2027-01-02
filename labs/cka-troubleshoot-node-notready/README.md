@@ -100,9 +100,11 @@ taint node.kubernetes.io/unreachable:NoExecute
 
 Every condition coming from the kubelet turns `Unknown`: nobody answers for
 them any more. The controller sets two `unreachable` taints. `NoSchedule`
-blocks new Pods. `NoExecute` evicts the node's Pods: each Pod automatically
-gets a 300-second toleration for this taint, so it is evicted after 5 minutes
-of absence.
+blocks new Pods. `NoExecute` evicts the node's Pods. An ordinary Pod
+automatically gets a 300-second toleration for this taint, so it is evicted
+after 5 minutes of absence. DaemonSet Pods are the exception: their
+toleration has no duration (no `tolerationSeconds`), so they stay on the
+node. `kube-proxy` is one of them.
 
 ## 🔊 Exercise 3: the agent restarts, the node comes back
 
